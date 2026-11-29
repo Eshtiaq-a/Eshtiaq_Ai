@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowDown,
   ArrowUpRight,
@@ -13,54 +13,11 @@ import {
   X,
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
+import { loadPortfolioProjects, type PortfolioProject } from "./lib/portfolio";
 
 const GITHUB_URL = "https://github.com/Eshtiaq-a";
 const LINKEDIN_URL = "https://www.linkedin.com/in/eshtiaq-ahmad33/";
 const CURATION_ENDPOINT = import.meta.env.VITE_CURATION_ENDPOINT as string | undefined;
-
-type Project = {
-  title: string;
-  tag: string;
-  description: string;
-  liveUrl: string;
-  sourceUrl: string;
-  visual: "stash" | "wreck";
-  details: string[];
-};
-
-const projects: Project[] = [
-  {
-    title: "WrechShip — Maritime Disaster Dataset & Explorer",
-    tag: "PYTHON · GEOSPATIAL DATA · WEB",
-    description:
-      "An open-source historical dataset and exploration tool for documented maritime disasters, designed for researchers, developers, and data visualisation work.",
-    liveUrl: "https://www.wreckship.me/",
-    sourceUrl: "https://github.com/Eshtiaq-a/Wrechship",
-    visual: "wreck",
-    details: [
-      "5,649 documented shipwreck records with vessel, loss, casualty, and coordinate data",
-      "Structured CSV, JSON, Python, Pandas, mapping, and geospatial analysis workflows",
-      "Supporting scripts for importing, cleaning, validating, and updating data",
-      "A public data-explorer website for browsing the collection",
-    ],
-  },
-  {
-    title: "Stash — Student Money Manager",
-    tag: "NEXT.JS · TYPESCRIPT · SUPABASE",
-    description:
-      "A student-focused money-management application for tracking daily expenses, setting monthly budgets, and making saving more engaging through a points system.",
-    liveUrl: "https://stash-saver.vercel.app/",
-    sourceUrl: "https://github.com/Eshtiaq-a/stash-money-manager",
-    visual: "stash",
-    details: [
-      "One-tap expense logging for food, transport, shopping, and other categories",
-      "Personal daily limits, monthly budgets, and gamified Stash Points",
-      "Multi-currency support for BDT, USD, INR, and SAR",
-      "Google and GitHub authentication through Supabase",
-      "Built with Next.js, React, TypeScript, Tailwind CSS, Framer Motion, Supabase, and PostgreSQL",
-    ],
-  },
-];
 
 const skillGroups = [
   { icon: Code2, label: "LANGUAGES", state: "PRACTISING", items: "Python · TypeScript · C · HTML · CSS", detail: "Building fundamentals through useful, small software." },
@@ -74,7 +31,7 @@ function Reveal({ children, className = "", delay = 0 }: { children: React.React
   return <motion.div className={className} initial={reduceMotion ? false : { opacity: 0, y: 20 }} whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.18 }} transition={{ duration: 0.6, delay, ease: [0.22, 1, 0.36, 1] }}>{children}</motion.div>;
 }
 
-function ProjectVisual({ type }: { type: Project["visual"] }) {
+function ProjectVisual({ type }: { type: PortfolioProject["visual"] }) {
   if (type === "stash") {
     return <div className="visual visual-stash" aria-label="Stash savings progress preview">
       <div className="chart-label mono">STASH_POINTS / MONTHLY_GOAL</div><div className="chart-value">72<span>%</span></div>
@@ -83,22 +40,39 @@ function ProjectVisual({ type }: { type: Project["visual"] }) {
       <span className="visual-corner mono">MONEY / MADE ENGAGING</span>
     </div>;
   }
-  return <div className="visual visual-wreck" aria-label="WrechShip geospatial data preview">
-    <div className="map-lines" /><div className="coordinate mono">41°43′N<br />12°29′E</div><div className="map-pin" /><div className="wreck-caption mono">5,649 RECORDS / OPEN DATA</div>
+  if (type === "wreck") {
+    return <div className="visual visual-wreck" aria-label="WrechShip geospatial data preview">
+      <div className="map-lines" /><div className="coordinate mono">41°43′N<br />12°29′E</div><div className="map-pin" /><div className="wreck-caption mono">5,649 RECORDS / OPEN DATA</div>
+    </div>;
+  }
+  return <div className="visual visual-c" aria-label="Project source preview">
+    <div className="code-lines mono">
+      <span><b>01</b> <em>const</em> project = {"{"}</span>
+      <span><b>02</b>   status: <strong>"shipping"</strong>,</span>
+      <span><b>03</b>   proof: <strong>"live + source"</strong>,</span>
+      <span><b>04</b> {"}"}</span>
+    </div>
+    <span className="visual-corner mono">BUILT IN PUBLIC</span>
   </div>;
 }
 
-function ProjectCard({ project, index }: { project: Project; index: number }) {
-  const detailId = `${project.visual}-details`;
+function ProjectCard({ project, index, total }: { project: PortfolioProject; index: number; total: number }) {
+  const detailId = `${project.name}-details`;
+  const indexLabel = String(index + 1).padStart(2, "0");
+  const totalLabel = String(total).padStart(2, "0");
   return <article className="project-card">
     <div className="project-info">
-      <span className="project-index mono">0{index + 1} / 02</span>
+      <span className="project-index mono">{indexLabel} / {totalLabel}</span>
       <h3>{project.title}</h3><span className="project-tag mono">{project.tag}</span>
       <p>{project.description}</p>
       <div className="project-actions">
-        <a className="button button-primary" href={project.liveUrl} target="_blank" rel="noopener noreferrer">{project.visual === "stash" ? "Live demo" : "Explore dataset"} <ExternalLink size={14} /></a>
+        {project.liveUrl ? (
+          <a className="button button-primary" href={project.liveUrl} target="_blank" rel="noopener noreferrer">
+            {project.visual === "wreck" ? "Explore dataset" : "Live demo"} <ExternalLink size={14} />
+          </a>
+        ) : null}
         <a className="button button-quiet" href={project.sourceUrl} target="_blank" rel="noopener noreferrer">View source <Github size={14} /></a>
-        <a className="text-link mono" href={`#${detailId}`}> {project.visual === "stash" ? "CASE STUDY" : "PROJECT DETAILS"} <ArrowDown size={14} /></a>
+        <a className="text-link mono" href={`#${detailId}`}>DETAILS <ArrowDown size={14} /></a>
       </div>
     </div>
     <ProjectVisual type={project.visual} />
@@ -112,7 +86,7 @@ function AdminSubmit() {
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!CURATION_ENDPOINT) {
-      setStatus("The protected curation endpoint is not configured.");
+      setStatus("Optional admin endpoint is not configured. Public GitHub repos sync automatically via the curator workflow.");
       return;
     }
     setIsSubmitting(true);
@@ -137,7 +111,7 @@ function AdminSubmit() {
 
   return <section className="admin-submit content-section">
     <div className="section-heading"><span className="section-number mono">// ADMIN</span><h2>Submit evidence<span>.</span></h2></div>
-    <p className="admin-notice">Private admin submissions are evaluated server-side. LinkedIn is never scraped, and no secret is stored in this browser.</p>
+    <p className="admin-notice">Private admin submissions are evaluated server-side when configured. Public GitHub projects sync automatically. LinkedIn is never scraped, and no secret is stored in this browser.</p>
     <form className="submission-form" onSubmit={submit}>
       <label>Source type<select name="sourceType" required defaultValue="project"><option value="project">New project</option><option value="linkedin_post">LinkedIn post</option><option value="credential">Credential</option><option value="achievement">Award or competition</option><option value="publication">Publication</option></select></label>
       <label>Source URL<input name="sourceUrl" type="url" required placeholder="https://..." /></label>
@@ -150,8 +124,23 @@ function AdminSubmit() {
 
 function App() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [projects, setProjects] = useState<PortfolioProject[]>([]);
+  const [loadState, setLoadState] = useState<"loading" | "ready">("loading");
   const reduceMotion = useReducedMotion();
   const closeMenu = () => setMenuOpen(false);
+
+  useEffect(() => {
+    let active = true;
+    loadPortfolioProjects().then(({ projects: next }) => {
+      if (!active) return;
+      setProjects(next);
+      setLoadState("ready");
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   if (window.location.pathname === "/admin/submit") {
     return <div className="site-shell"><AdminSubmit /></div>;
   }
@@ -175,9 +164,48 @@ function App() {
         <div className="terminal-wrap"><div className="terminal-card"><div className="terminal-top"><span className="terminal-dots"><i /><i /><i /></span><span className="mono">eshtiaq_ahmad.py</span><span className="mono">PY3</span></div><pre><code><span className="syntax-comment"># eshtiaq_ahmad.py</span>{"\n\n"}<span className="syntax-keyword">developer</span> = {"{"}{"\n"}  <span className="syntax-key">"role"</span>: <span className="syntax-string">"Software Engineering Student"</span>,{"\n"}  <span className="syntax-key">"focus"</span>: [<span className="syntax-string">"AI/ML"</span>, <span className="syntax-string">"Data Science"</span>, <span className="syntax-string">"Python"</span>],{"\n"}  <span className="syntax-key">"learning"</span>: <span className="syntax-bool">True</span>{"\n"}{"}"}</code></pre><div className="terminal-bottom mono"><span /> RUNNING / LEARNING IN PUBLIC</div></div></div>
       </section>
 
-      <section id="projects" className="content-section"><Reveal><div className="section-heading"><span className="section-number mono">// 01</span><h2>Projects<span>.</span></h2><p>Two curated projects with verifiable proof of work.</p></div></Reveal><div className="project-list">{projects.map((project, index) => <Reveal key={project.title} delay={index * 0.08}><ProjectCard project={project} index={index} /></Reveal>)}</div></section>
+      <section id="projects" className="content-section">
+        <Reveal>
+          <div className="section-heading">
+            <span className="section-number mono">// 01</span>
+            <h2>Projects<span>.</span></h2>
+            <p>
+              {loadState === "loading"
+                ? "Loading curated repositories…"
+                : `${projects.length} curated project${projects.length === 1 ? "" : "s"} synced from GitHub.`}
+            </p>
+          </div>
+        </Reveal>
+        <div className="project-list">
+          {projects.map((project, index) => (
+            <Reveal key={project.id || project.sourceUrl} delay={index * 0.08}>
+              <ProjectCard project={project} index={index} total={projects.length} />
+            </Reveal>
+          ))}
+        </div>
+      </section>
 
-      <section id="project-details" className="content-section details-section"><Reveal><div className="section-heading"><span className="section-number mono">// 02</span><h2>Project details<span>.</span></h2><p>What each project makes possible.</p></div></Reveal><div className="details-grid">{projects.map((project) => <Reveal key={project.title}><article id={`${project.visual}-details`} className="detail-card"><span className="project-tag mono">{project.tag}</span><h3>{project.title}</h3><ul>{project.details.map((detail) => <li key={detail}>{detail}</li>)}</ul><a className="text-link mono" href={project.liveUrl} target="_blank" rel="noopener noreferrer">VISIT LIVE DEMO <ExternalLink size={14} /></a></article></Reveal>)}</div></section>
+      <section id="project-details" className="content-section details-section">
+        <Reveal>
+          <div className="section-heading"><span className="section-number mono">// 02</span><h2>Project details<span>.</span></h2><p>What each project makes possible.</p></div>
+        </Reveal>
+        <div className="details-grid">
+          {projects.map((project) => (
+            <Reveal key={`${project.id}-detail`}>
+              <article id={`${project.name}-details`} className="detail-card">
+                <span className="project-tag mono">{project.tag}</span>
+                <h3>{project.title}</h3>
+                <ul>{project.details.map((detail) => <li key={detail}>{detail}</li>)}</ul>
+                {project.liveUrl ? (
+                  <a className="text-link mono" href={project.liveUrl} target="_blank" rel="noopener noreferrer">VISIT LIVE DEMO <ExternalLink size={14} /></a>
+                ) : (
+                  <a className="text-link mono" href={project.sourceUrl} target="_blank" rel="noopener noreferrer">VIEW SOURCE <Github size={14} /></a>
+                )}
+              </article>
+            </Reveal>
+          ))}
+        </div>
+      </section>
 
       <section id="skills" className="content-section skills-section"><Reveal><div className="section-heading"><span className="section-number mono">// 03</span><h2>What I’m building with<span>.</span></h2><p>A practical toolkit, growing with every experiment.</p></div></Reveal><div className="skill-grid">{skillGroups.map((skill, index) => <Reveal key={skill.label} delay={index * 0.08}><article className="skill-card"><div className="skill-card-top"><skill.icon size={22} strokeWidth={1.5} /><span className="mono">{skill.state}</span></div><span className="skill-label mono">{skill.label}</span><h3>{skill.items}</h3><p>{skill.detail}</p></article></Reveal>)}</div></section>
 

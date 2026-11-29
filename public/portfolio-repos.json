@@ -1,0 +1,122 @@
+{
+  "generatedAt": "2026-11-29T04:39:52.206Z",
+  "username": "Eshtiaq-a",
+  "source": "github",
+  "policy": {
+    "excludeForks": true,
+    "excludeArchived": true,
+    "excludeAssignmentsTestsPractice": true,
+    "publishThreshold": 70
+  },
+  "count": 3,
+  "projects": [
+    {
+      "id": "1231387004",
+      "name": "stash-money-manager",
+      "title": "Stash — Student Money Manager",
+      "tag": "NEXT.JS · TYPESCRIPT · SUPABASE",
+      "description": "A student-focused money-management application for tracking daily expenses, setting monthly budgets, and making saving more engaging through a points system.",
+      "liveUrl": "https://stash-saver.vercel.app/",
+      "sourceUrl": "https://github.com/Eshtiaq-a/stash-money-manager",
+      "visual": "stash",
+      "details": [
+        "One-tap expense logging for food, transport, shopping, and other categories",
+        "Personal daily limits, monthly budgets, and gamified Stash Points",
+        "Multi-currency support for BDT, USD, INR, and SAR",
+        "Google and GitHub authentication through Supabase",
+        "Built with Next.js, React, TypeScript, Tailwind CSS, Framer Motion, Supabase, and PostgreSQL"
+      ],
+      "language": "TypeScript",
+      "stars": 0,
+      "forks": 0,
+      "topics": [],
+      "updatedAt": "2026-05-07T16:47:38Z",
+      "pushedAt": "2026-05-07T16:47:34Z",
+      "createdAt": "2026-05-06T23:08:23Z",
+      "score": 90,
+      "decision": "publish",
+      "featured": true,
+      "sortPriority": 10,
+      "evidence": [
+        "Public GitHub repository: https://github.com/Eshtiaq-a/stash-money-manager",
+        "Verified homepage: https://stash-saver.vercel.app/",
+        "Owner-provided repository description"
+      ]
+    },
+    {
+      "id": "1310903603",
+      "name": "Wrechship",
+      "title": "WrechShip — Maritime Disaster Dataset & Explorer",
+      "tag": "PYTHON · GEOSPATIAL DATA · WEB",
+      "description": "An open-source historical dataset and exploration tool for documented maritime disasters, designed for researchers, developers, and data visualisation work.",
+      "liveUrl": "https://www.wreckship.me/",
+      "sourceUrl": "https://github.com/Eshtiaq-a/Wrechship",
+      "visual": "wreck",
+      "details": [
+        "5,649 documented shipwreck records with vessel, loss, casualty, and coordinate data",
+        "Structured CSV, JSON, Python, Pandas, mapping, and geospatial analysis workflows",
+        "Supporting scripts for importing, cleaning, validating, and updating data",
+        "A public data-explorer website for browsing the collection"
+      ],
+      "language": "Python",
+      "stars": 0,
+      "forks": 0,
+      "topics": [
+        "ship",
+        "ship-crash",
+        "shipping"
+      ],
+      "updatedAt": "2026-11-04T20:48:57Z",
+      "pushedAt": "2026-07-27T20:38:04Z",
+      "createdAt": "2026-07-24T10:12:50Z",
+      "score": 96,
+      "decision": "publish",
+      "featured": true,
+      "sortPriority": 20,
+      "evidence": [
+        "Public GitHub repository: https://github.com/Eshtiaq-a/Wrechship",
+        "Verified homepage: https://www.wreckship.me/",
+        "Owner-provided repository description"
+      ]
+    },
+    {
+      "id": "1464469266",
+      "name": "Clear-Cut-",
+      "title": "Clear Cut — Global Discount Finder",
+      "tag": "TYPESCRIPT · WEB · PRODUCT",
+      "description": "A platform for discovering discounted products from companies around the globe — built to make deals easier to find and compare.",
+      "liveUrl": "https://clear-cut-seven.vercel.app",
+      "sourceUrl": "https://github.com/Eshtiaq-a/Clear-Cut-",
+      "visual": "code",
+      "details": [
+        "Aggregates discounted products across multiple brands and regions",
+        "Live product experience deployed on Vercel",
+        "Typed TypeScript frontend focused on clarity and speed"
+      ],
+      "language": "TypeScript",
+      "stars": 0,
+      "forks": 0,
+      "topics": [],
+      "updatedAt": "2026-11-20T09:10:53Z",
+      "pushedAt": "2026-11-28T09:40:29Z",
+      "createdAt": "2026-11-19T17:38:53Z",
+      "score": 90,
+      "decision": "publish",
+      "featured": true,
+      "sortPriority": 30,
+      "evidence": [
+        "Public GitHub repository: https://github.com/Eshtiaq-a/Clear-Cut-",
+        "Verified homepage: https://clear-cut-seven.vercel.app",
+        "Owner-provided repository description"
+      ]
+    }
+  ],
+  "rejected": [
+    {
+      "name": "grok-bot-hackathon",
+      "score": 45,
+      "decision": "reject",
+      "sourceUrl": "https://github.com/Eshtiaq-a/grok-bot-hackathon"
+    }
+  ]
+}
