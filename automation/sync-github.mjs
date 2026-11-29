@@ -62,18 +62,33 @@ const FEATURED = {
     sortPriority: 20,
   },
   "Clear-Cut-": {
-    title: "Clear Cut — Global Discount Finder",
-    tag: "TYPESCRIPT · WEB · PRODUCT",
+    title: "LastCall — Clearance Marketplace",
+    tag: "NEXT.JS · SUPABASE · GEMINI",
     description:
-      "A platform for discovering discounted products from companies around the globe — built to make deals easier to find and compare.",
+      "AI-powered clearance marketplace for surplus and near-expiry products — built for Bangladesh so discounted inventory reaches someone before it expires.",
+    liveUrl: "https://clear-cut-seven.vercel.app",
     visual: "code",
     details: [
-      "Aggregates discounted products across multiple brands and regions",
+      "Marketplace for surplus and near-expiry products",
+      "Built with Next.js, Supabase, and Gemini AI",
       "Live product experience deployed on Vercel",
-      "Typed TypeScript frontend focused on clarity and speed",
     ],
     featured: true,
     sortPriority: 30,
+  },
+  "grok-bot-hackathon": {
+    title: "Grok Bot Hackathon — Pay-per-call Agent Gateway",
+    tag: "TYPESCRIPT · AGENTS · STRIPE",
+    description:
+      "Verifiable pay-per-call AI agent tool marketplace and trust-checking gateway, with CreateOS sandboxes and Stripe Machine Payments in test mode.",
+    visual: "code",
+    details: [
+      "Seller, buyer, and gateway agents with cryptographic offer verification",
+      "CreateOS sandbox hardening and Stripe MPP pay-per-call flow",
+      "Local end-to-end verification suite for the marketplace path",
+    ],
+    featured: true,
+    sortPriority: 40,
   },
 };
 
@@ -86,21 +101,20 @@ function shouldExclude(repo) {
 }
 
 function scoreRepo(repo) {
-  let score = 40;
-  if (repo.homepage) score += 25;
-  if (repo.description && repo.description.trim().length > 20) score += 20;
+  let score = 50;
+  if (repo.homepage) score += 20;
+  if (repo.description && repo.description.trim().length > 20) score += 15;
   if ((repo.stargazers_count || 0) > 0) score += Math.min(repo.stargazers_count * 3, 15);
   if ((repo.forks_count || 0) > 0) score += 5;
   if (repo.topics?.length) score += Math.min(repo.topics.length * 2, 8);
-  if (repo.language) score += 5;
+  if (repo.language) score += 15;
   if (FEATURED[repo.name]) score = Math.max(score, 90);
   return Math.min(score, 100);
 }
 
-function decisionFor(score, featured) {
-  if (featured || score >= 70) return "publish";
-  if (score >= 55) return "review";
-  return "reject";
+function decisionFor(_score, _featured) {
+  // Publish every non-excluded original repo so new projects appear automatically.
+  return "publish";
 }
 
 async function fetchAllRepos() {

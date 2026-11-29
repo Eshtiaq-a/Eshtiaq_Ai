@@ -30,10 +30,11 @@ It commits updates to `public/portfolio-repos.json` as **Eshtiaq Ahmad**.
 `VITE_CURATION_ENDPOINT` is only needed for `/admin/submit` (LinkedIn / credentials /
 achievements). Public GitHub project sync works without it.
 
-## Publish policy (heuristic)
+## Publish policy
 
 - Exclude forks, archived repos, profile/readme repo, this portfolio repo, and
   names matching assignment / practice / homework / test patterns.
-- Score from homepage, description quality, stars, forks, topics, language.
-- Featured enrichments (Stash, WrechShip, Clear Cut) always publish.
-- Score ≥ 70 publishes; 55–69 is review-only; below 55 is rejected in the JSON audit list.
+- **Every other original public repo is published** so new projects appear
+  automatically on the site.
+- Featured enrichments (Stash, WrechShip, LastCall/Clear-Cut, grok-bot) keep
+  custom titles and copy.
