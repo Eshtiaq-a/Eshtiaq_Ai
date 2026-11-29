@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { loadPortfolioProjects, type PortfolioProject } from "./lib/portfolio";
+import { WorkspaceScene } from "./components/WorkspaceScene";
 
 const GITHUB_URL = "https://github.com/Eshtiaq-a";
 const LINKEDIN_URL = "https://www.linkedin.com/in/eshtiaq-ahmad33/";
@@ -322,7 +323,7 @@ function App() {
             Eshtiaq Ahmad <span>AI/ML ENGINEER IN PROGRESS</span>
           </a>
           <div className={`nav-links ${menuOpen ? "is-open" : ""}`}>
-            {["projects", "skills", "about", "credentials", "contact"].map((item) => (
+            {["workspace", "projects", "skills", "about", "credentials", "contact"].map((item) => (
               <a href={`#${item}`} key={item} onClick={closeMenu}>
                 {item[0].toUpperCase() + item.slice(1)}
               </a>
@@ -442,6 +443,21 @@ function App() {
               </div>
             </div>
           </motion.div>
+        </section>
+
+        <section id="workspace" className="content-section workspace-section">
+          <Reveal>
+            <div className="section-heading">
+              <span className="section-number mono">// 00</span>
+              <h2>
+                Workspace<span>.</span>
+              </h2>
+              <p>The same animated pixel desk from my GitHub README — commit credits scrolling on the monitor.</p>
+            </div>
+          </Reveal>
+          <Reveal delay={0.08}>
+            <WorkspaceScene />
+          </Reveal>
         </section>
 
         <section id="projects" className="content-section">

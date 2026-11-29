@@ -189,7 +189,33 @@ function toPortfolioItem(repo) {
   };
 }
 
+async function syncWorkspaceSvg() {
+  const headers = {
+    Accept: "application/vnd.github.raw+json",
+    "User-Agent": "portfolio-main-curator",
+    "X-GitHub-Api-Version": "2022-11-28",
+  };
+  if (TOKEN) headers.Authorization = `Bearer ${TOKEN}`;
+
+  const url = `https://api.github.com/repos/${USERNAME}/${USERNAME}/contents/assets/workspace.svg?ref=main`;
+  const res = await fetch(url, { headers });
+  if (!res.ok) {
+    console.warn(`workspace.svg sync skipped: GitHub API ${res.status}`);
+    return { ok: false };
+  }
+  const svg = await res.text();
+  if (!svg.includes("<svg") || !svg.includes("credits-track")) {
+    console.warn("workspace.svg sync skipped: unexpected payload");
+    return { ok: false };
+  }
+  const out = join(ROOT, "public", "github-readme", "workspace.svg");
+  await mkdir(dirname(out), { recursive: true });
+  await writeFile(out, svg, "utf8");
+  return { ok: true, out, bytes: Buffer.byteLength(svg) };
+}
+
 async function main() {
+  const workspace = await syncWorkspaceSvg();
   const repos = await fetchAllRepos();
   const evaluated = repos
     .filter((repo) => !shouldExclude(repo))
@@ -240,6 +266,7 @@ async function main() {
         rejected: payload.rejected.length,
         names: payload.projects.map((p) => p.name),
         out: OUT,
+        workspaceSvg: workspace,
       },
       null,
       2,

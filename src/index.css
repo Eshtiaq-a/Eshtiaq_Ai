@@ -974,3 +974,60 @@ footer .mono {
   .project-card,
   .skill-card { transition: none; }
 }
+
+.workspace-section {
+  padding-top: 120px;
+}
+.workspace-scene {
+  margin-top: 28px;
+}
+.workspace-frame {
+  position: relative;
+  width: 100%;
+  border: 1px solid #24332a;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #0a1210;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+}
+.workspace-object,
+.workspace-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 220px;
+  border: 0;
+  background: transparent;
+}
+.workspace-caption {
+  margin: 16px 0 0;
+  color: #6d7d72;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.workspace-caption a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--green);
+}
+.workspace-caption a:hover {
+  color: #55e29d;
+}
+
+@media (max-width: 850px) {
+  .workspace-section {
+    padding-top: 90px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-object,
+  .workspace-img {
+    /* SVG itself already disables its internal animations via prefers-reduced-motion */
+  }
+}

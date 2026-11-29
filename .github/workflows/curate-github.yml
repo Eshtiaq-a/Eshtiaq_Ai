@@ -42,10 +42,10 @@ jobs:
         run: |
           git config user.name "Eshtiaq Ahmad"
           git config user.email "eshtiaqahmad14@gmail.com"
-          git add public/portfolio-repos.json
+          git add public/portfolio-repos.json public/github-readme/workspace.svg
           if git diff --staged --quiet; then
             echo "No portfolio changes."
             exit 0
           fi
-          git commit -m "chore: sync curated GitHub projects"
+          git commit -m "chore: sync curated GitHub projects and workspace.svg"
           git push
