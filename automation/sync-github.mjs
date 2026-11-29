@@ -44,7 +44,7 @@ const FEATURED = {
       "Built with Next.js, React, TypeScript, Tailwind CSS, Framer Motion, Supabase, and PostgreSQL",
     ],
     featured: true,
-    sortPriority: 10,
+    sortPriority: 40,
   },
   Wrechship: {
     title: "WrechShip — Maritime Disaster Dataset & Explorer",
@@ -59,7 +59,7 @@ const FEATURED = {
       "A public data-explorer website for browsing the collection",
     ],
     featured: true,
-    sortPriority: 20,
+    sortPriority: 30,
   },
   "Clear-Cut-": {
     title: "LastCall — Clearance Marketplace",
@@ -74,7 +74,7 @@ const FEATURED = {
       "Live product experience deployed on Vercel",
     ],
     featured: true,
-    sortPriority: 30,
+    sortPriority: 10,
   },
   "grok-bot-hackathon": {
     title: "Grok Bot Hackathon — Pay-per-call Agent Gateway",
@@ -88,7 +88,7 @@ const FEATURED = {
       "Local end-to-end verification suite for the marketplace path",
     ],
     featured: true,
-    sortPriority: 40,
+    sortPriority: 20,
   },
 };
 
