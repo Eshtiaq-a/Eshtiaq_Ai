@@ -164,7 +164,6 @@ select
   end,
   'project',
   rq.source_url,
-  rq.source_url,
   true,
   rq.evidence,
   rq.score,
