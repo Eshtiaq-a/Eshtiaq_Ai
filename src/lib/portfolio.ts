@@ -44,7 +44,7 @@ const FEATURED: Record<string, Partial<PortfolioProject> & { sortPriority?: numb
       "Built with Next.js, React, TypeScript, Tailwind CSS, Framer Motion, Supabase, and PostgreSQL",
     ],
     featured: true,
-    sortPriority: 10,
+    sortPriority: 40,
   },
   Wrechship: {
     title: "WrechShip — Maritime Disaster Dataset & Explorer",
@@ -59,7 +59,7 @@ const FEATURED: Record<string, Partial<PortfolioProject> & { sortPriority?: numb
       "A public data-explorer website for browsing the collection",
     ],
     featured: true,
-    sortPriority: 20,
+    sortPriority: 30,
   },
   "Clear-Cut-": {
     title: "LastCall — Clearance Marketplace",
@@ -74,7 +74,7 @@ const FEATURED: Record<string, Partial<PortfolioProject> & { sortPriority?: numb
       "Live product experience deployed on Vercel",
     ],
     featured: true,
-    sortPriority: 30,
+    sortPriority: 10,
   },
   "grok-bot-hackathon": {
     title: "Grok Bot Hackathon — Pay-per-call Agent Gateway",
@@ -88,7 +88,7 @@ const FEATURED: Record<string, Partial<PortfolioProject> & { sortPriority?: numb
       "Local end-to-end verification suite for the marketplace path",
     ],
     featured: true,
-    sortPriority: 40,
+    sortPriority: 20,
   },
 };
 
@@ -187,32 +187,6 @@ function mapRepo(repo: GhRepo): PortfolioProject & { sortPriority: number; decis
 /** Fallback featured projects if both JSON and live GitHub are unavailable. */
 export const FALLBACK_PROJECTS: PortfolioProject[] = [
   {
-    id: "fallback-wreck",
-    name: "Wrechship",
-    title: "WrechShip — Maritime Disaster Dataset & Explorer",
-    tag: "PYTHON · GEOSPATIAL DATA · WEB",
-    description:
-      "An open-source historical dataset and exploration tool for documented maritime disasters, designed for researchers, developers, and data visualisation work.",
-    liveUrl: "https://www.wreckship.me/",
-    sourceUrl: "https://github.com/Eshtiaq-a/Wrechship",
-    visual: "wreck",
-    details: FEATURED.Wrechship.details!,
-    featured: true,
-  },
-  {
-    id: "fallback-stash",
-    name: "stash-money-manager",
-    title: "Stash — Student Money Manager",
-    tag: "NEXT.JS · TYPESCRIPT · SUPABASE",
-    description:
-      "A student-focused money-management application for tracking daily expenses, setting monthly budgets, and making saving more engaging through a points system.",
-    liveUrl: "https://stash-saver.vercel.app/",
-    sourceUrl: "https://github.com/Eshtiaq-a/stash-money-manager",
-    visual: "stash",
-    details: FEATURED["stash-money-manager"].details!,
-    featured: true,
-  },
-  {
     id: "fallback-clearcut",
     name: "Clear-Cut-",
     title: "LastCall — Clearance Marketplace",
@@ -236,6 +210,32 @@ export const FALLBACK_PROJECTS: PortfolioProject[] = [
     sourceUrl: "https://github.com/Eshtiaq-a/grok-bot-hackathon",
     visual: "code",
     details: FEATURED["grok-bot-hackathon"].details!,
+    featured: true,
+  },
+  {
+    id: "fallback-wreck",
+    name: "Wrechship",
+    title: "WrechShip — Maritime Disaster Dataset & Explorer",
+    tag: "PYTHON · GEOSPATIAL DATA · WEB",
+    description:
+      "An open-source historical dataset and exploration tool for documented maritime disasters, designed for researchers, developers, and data visualisation work.",
+    liveUrl: "https://www.wreckship.me/",
+    sourceUrl: "https://github.com/Eshtiaq-a/Wrechship",
+    visual: "wreck",
+    details: FEATURED.Wrechship.details!,
+    featured: true,
+  },
+  {
+    id: "fallback-stash",
+    name: "stash-money-manager",
+    title: "Stash — Student Money Manager",
+    tag: "NEXT.JS · TYPESCRIPT · SUPABASE",
+    description:
+      "A student-focused money-management application for tracking daily expenses, setting monthly budgets, and making saving more engaging through a points system.",
+    liveUrl: "https://stash-saver.vercel.app/",
+    sourceUrl: "https://github.com/Eshtiaq-a/stash-money-manager",
+    visual: "stash",
+    details: FEATURED["stash-money-manager"].details!,
     featured: true,
   },
 ];
