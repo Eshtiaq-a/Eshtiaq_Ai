@@ -620,7 +620,7 @@ function App() {
               <div>
                 <span className="project-tag mono">FOCUSED LEARNING · GENERATIVE AI</span>
                 <h3>Career Essentials in Generative AI by Microsoft and LinkedIn</h3>
-                <p>Issued by Microsoft · September 2025</p>
+                <p>Issued by Microsoft · September 2026</p>
                 <span className="mono">Focus: Prompt Engineering</span>
               </div>
             </article>
