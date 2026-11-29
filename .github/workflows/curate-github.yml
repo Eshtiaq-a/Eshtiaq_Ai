@@ -4,14 +4,11 @@ on:
   schedule:
     - cron: "17 2 * * *"
   workflow_dispatch:
-  # Re-scan this portfolio repo on pushes that might affect curation rules
   push:
     branches: [main]
     paths:
       - "automation/**"
       - ".github/workflows/curate-github.yml"
-  # Other repos can notify this workflow via repository_dispatch
-  # after creating a new project (optional; daily scan covers the rest).
   repository_dispatch:
     types: [portfolio-sync]
 
@@ -22,10 +19,32 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout portfolio
         uses: actions/checkout@v4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Checkout profile README generator
+        uses: actions/checkout@v4
+        with:
+          repository: Eshtiaq-a/Eshtiaq-a
+          path: .tmp/eshtiaq-a
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Regenerate day and night workspace SVGs
+        working-directory: .tmp/eshtiaq-a
+        run: |
+          mkdir -p ../../public/github-readme
+          python -m src.svg_workspace --theme day
+          cp assets/workspace.svg ../../public/github-readme/workspace-day.svg
+          python -m src.svg_workspace --theme night
+          cp assets/workspace.svg ../../public/github-readme/workspace-night.svg
+          # Keep a default copy for older links
+          cp ../../public/github-readme/workspace-day.svg ../../public/github-readme/workspace.svg
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -42,10 +61,13 @@ jobs:
         run: |
           git config user.name "Eshtiaq Ahmad"
           git config user.email "eshtiaqahmad14@gmail.com"
-          git add public/portfolio-repos.json public/github-readme/workspace.svg
+          git add public/portfolio-repos.json \
+            public/github-readme/workspace.svg \
+            public/github-readme/workspace-day.svg \
+            public/github-readme/workspace-night.svg
           if git diff --staged --quiet; then
             echo "No portfolio changes."
             exit 0
           fi
-          git commit -m "chore: sync curated GitHub projects and workspace.svg"
+          git commit -m "chore: sync curated projects and day/night workspace SVGs"
           git push

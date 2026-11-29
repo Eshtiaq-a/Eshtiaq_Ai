@@ -190,28 +190,19 @@ function toPortfolioItem(repo) {
 }
 
 async function syncWorkspaceSvg() {
-  const headers = {
-    Accept: "application/vnd.github.raw+json",
-    "User-Agent": "portfolio-main-curator",
-    "X-GitHub-Api-Version": "2022-11-28",
-  };
-  if (TOKEN) headers.Authorization = `Bearer ${TOKEN}`;
-
-  const url = `https://api.github.com/repos/${USERNAME}/${USERNAME}/contents/assets/workspace.svg?ref=main`;
-  const res = await fetch(url, { headers });
-  if (!res.ok) {
-    console.warn(`workspace.svg sync skipped: GitHub API ${res.status}`);
+  // Day/night variants are regenerated in CI from Eshtiaq-a/Eshtiaq-a
+  // (python -m src.svg_workspace --theme day|night). Keep both files present.
+  const day = join(ROOT, "public", "github-readme", "workspace-day.svg");
+  const night = join(ROOT, "public", "github-readme", "workspace-night.svg");
+  try {
+    const { access } = await import("node:fs/promises");
+    await access(day);
+    await access(night);
+    return { ok: true, day, night, mode: "visitor-local-timezone" };
+  } catch {
+    console.warn("workspace day/night SVGs missing under public/github-readme/");
     return { ok: false };
   }
-  const svg = await res.text();
-  if (!svg.includes("<svg") || !svg.includes("credits-track")) {
-    console.warn("workspace.svg sync skipped: unexpected payload");
-    return { ok: false };
-  }
-  const out = join(ROOT, "public", "github-readme", "workspace.svg");
-  await mkdir(dirname(out), { recursive: true });
-  await writeFile(out, svg, "utf8");
-  return { ok: true, out, bytes: Buffer.byteLength(svg) };
 }
 
 async function main() {

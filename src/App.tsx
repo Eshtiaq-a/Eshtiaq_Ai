@@ -452,7 +452,7 @@ function App() {
               <h2>
                 Workspace<span>.</span>
               </h2>
-              <p>The same animated pixel desk from my GitHub README — commit credits scrolling on the monitor.</p>
+              <p>The same animated pixel desk from my GitHub README — day or night follows each visitor’s local time.</p>
             </div>
           </Reveal>
           <Reveal delay={0.08}>

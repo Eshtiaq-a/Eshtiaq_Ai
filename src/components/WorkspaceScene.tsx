@@ -1,56 +1,67 @@
 import { useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
+import {
+  msUntilNextThemeFlip,
+  resolveWorkspaceTheme,
+  visitorTimezoneLabel,
+  type WorkspaceTheme,
+} from "../lib/workspaceTheme";
 
-const LOCAL_SVG = "/github-readme/workspace.svg";
-const LIVE_SVG =
-  "https://cdn.jsdelivr.net/gh/Eshtiaq-a/Eshtiaq-a@main/assets/workspace.svg";
 const PROFILE_URL = "https://github.com/Eshtiaq-a";
+
+const THEME_SRC: Record<WorkspaceTheme, string> = {
+  day: "/github-readme/workspace-day.svg",
+  night: "/github-readme/workspace-night.svg",
+};
 
 type WorkspaceSceneProps = {
   caption?: string;
 };
 
 /**
- * Renders the animated pixel-art workspace.svg from the GitHub profile README.
- * Uses <object> so CSS animations inside the SVG (scrolling commit credits, cat,
- * steam, clock, stars) run with the same behavior as on GitHub.
+ * Animated workspace.svg from the GitHub profile README.
+ * Day/night follows the visitor's local timezone (06:00–17:59 day, else night).
  */
 export function WorkspaceScene({
   caption = "External Monitor Credits Feed — live commit movie from my GitHub profile README",
 }: WorkspaceSceneProps) {
-  const [src, setSrc] = useState(LOCAL_SVG);
+  const [theme, setTheme] = useState<WorkspaceTheme>("day");
+  const [zoneLabel, setZoneLabel] = useState("local time");
   const [failed, setFailed] = useState(false);
+  const src = `${THEME_SRC[theme]}?t=${theme}`;
 
   useEffect(() => {
-    let active = true;
-    const probe = new Image();
-    probe.onload = () => {
-      if (active) setSrc(`${LIVE_SVG}?t=${Date.now()}`);
+    let timer: number | undefined;
+
+    const syncTheme = () => {
+      setTheme(resolveWorkspaceTheme());
+      setZoneLabel(visitorTimezoneLabel());
+      timer = window.setTimeout(syncTheme, msUntilNextThemeFlip());
     };
-    probe.onerror = () => {
-      if (active) setSrc(`${LOCAL_SVG}?t=${Date.now()}`);
-    };
-    probe.src = `${LIVE_SVG}?t=${Date.now()}`;
+
+    syncTheme();
     return () => {
-      active = false;
+      if (timer) window.clearTimeout(timer);
     };
   }, []);
 
+  const themeLabel = theme === "day" ? `DAY · ${zoneLabel}` : `NIGHT · ${zoneLabel}`;
+
   return (
     <div className="workspace-scene">
-      <div className="workspace-frame">
+      <div className="workspace-frame" data-theme={theme}>
         {!failed ? (
           <object
             key={src}
             data={src}
             type="image/svg+xml"
             className="workspace-object"
-            aria-label="Eshtiaq Ahmad pixel-art developer workspace with MacBook connected to external monitor scrolling multi-branch commit credits"
+            aria-label={`Eshtiaq Ahmad pixel-art developer workspace (${theme} mode for your local time) with MacBook connected to external monitor scrolling multi-branch commit credits`}
             onError={() => setFailed(true)}
           >
             <img
-              src={LOCAL_SVG}
-              alt="Eshtiaq Ahmad pixel-art developer workspace with MacBook connected to external monitor scrolling multi-branch commit credits"
+              src={THEME_SRC[theme]}
+              alt={`Eshtiaq Ahmad pixel-art developer workspace (${theme} mode for your local time)`}
               className="workspace-img"
               width={988}
               height={504}
@@ -58,8 +69,8 @@ export function WorkspaceScene({
           </object>
         ) : (
           <img
-            src={LOCAL_SVG}
-            alt="Eshtiaq Ahmad pixel-art developer workspace with MacBook connected to external monitor scrolling multi-branch commit credits"
+            src={THEME_SRC[theme]}
+            alt={`Eshtiaq Ahmad pixel-art developer workspace (${theme} mode for your local time)`}
             className="workspace-img"
             width={988}
             height={504}
@@ -67,6 +78,7 @@ export function WorkspaceScene({
         )}
       </div>
       <p className="workspace-caption mono">
+        <span className="workspace-theme-pill">{themeLabel}</span>
         {caption}{" "}
         <a href={PROFILE_URL} target="_blank" rel="noopener noreferrer">
           View on GitHub <ExternalLink size={12} />

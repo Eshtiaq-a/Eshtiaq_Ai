@@ -1031,3 +1031,20 @@ footer .mono {
     /* SVG itself already disables its internal animations via prefers-reduced-motion */
   }
 }
+
+.workspace-theme-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border: 1px solid #2f4638;
+  border-radius: 999px;
+  color: var(--green);
+  background: rgba(61, 214, 140, 0.08);
+  margin-right: 4px;
+}
+.workspace-frame[data-theme="day"] {
+  border-color: #3a4f3f;
+}
+.workspace-frame[data-theme="night"] {
+  border-color: #24332a;
+}
