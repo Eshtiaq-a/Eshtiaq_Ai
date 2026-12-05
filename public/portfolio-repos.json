@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T03:16:42.149Z",
+  "generatedAt": "2026-12-05T10:50:01.673Z",
   "username": "Eshtiaq-a",
   "source": "github",
   "policy": {
@@ -63,7 +63,7 @@
         "shipping"
       ],
       "updatedAt": "2026-12-03T05:41:26Z",
-      "pushedAt": "2026-12-03T05:01:47Z",
+      "pushedAt": "2026-12-04T05:58:57Z",
       "createdAt": "2026-07-24T10:12:50Z",
       "score": 100,
       "decision": "publish",
@@ -114,20 +114,20 @@
       "title": "Clear Cart",
       "tag": "TYPESCRIPT",
       "description": "a platform where you can see discounted products from many companies around the globe",
-      "liveUrl": "https://clear-cut-seven.vercel.app",
+      "liveUrl": "https://www.clearcart.live/",
       "sourceUrl": "https://github.com/Eshtiaq-a/Clear-Cart",
       "visual": "code",
       "details": [
         "a platform where you can see discounted products from many companies around the globe",
         "Primary language: TypeScript",
-        "Live deployment: https://clear-cut-seven.vercel.app"
+        "Live deployment: https://www.clearcart.live/"
       ],
       "language": "TypeScript",
       "stars": 0,
       "forks": 0,
       "topics": [],
-      "updatedAt": "2026-12-03T04:01:27Z",
-      "pushedAt": "2026-12-03T18:25:39Z",
+      "updatedAt": "2026-12-04T06:25:10Z",
+      "pushedAt": "2026-12-04T07:00:35Z",
       "createdAt": "2026-11-19T17:38:53Z",
       "score": 100,
       "decision": "publish",
@@ -135,7 +135,7 @@
       "sortPriority": 900,
       "evidence": [
         "Public GitHub repository: https://github.com/Eshtiaq-a/Clear-Cart",
-        "Verified homepage: https://clear-cut-seven.vercel.app",
+        "Verified homepage: https://www.clearcart.live/",
         "Owner-provided repository description"
       ]
     },
@@ -158,7 +158,7 @@
       "forks": 0,
       "topics": [],
       "updatedAt": "2026-12-03T04:00:50Z",
-      "pushedAt": "2026-12-03T00:37:14Z",
+      "pushedAt": "2026-12-04T03:16:43Z",
       "createdAt": "2026-11-19T20:49:27Z",
       "score": 100,
       "decision": "publish",
