@@ -12,9 +12,11 @@ import {
   Terminal,
   X,
 } from "lucide-react";
-import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
 import { loadPortfolioProjects, type PortfolioProject } from "./lib/portfolio";
 import { WorkspaceScene } from "./components/WorkspaceScene";
+import { SmoothScroll } from "./components/SmoothScroll";
+import { MagneticAnchor } from "./components/MagneticButton";
 
 const GITHUB_URL = "https://github.com/Eshtiaq-a";
 const LINKEDIN_URL = "https://www.linkedin.com/in/eshtiaq-ahmad33/";
@@ -64,10 +66,10 @@ function Reveal({
   return (
     <motion.div
       className={className}
-      initial={reduceMotion ? false : { opacity: 0, y: 28 }}
-      whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.75, delay, ease: [0.22, 1, 0.36, 1] }}
+      initial={reduceMotion ? false : { opacity: 0, y: 40, scale: 0.985 }}
+      whileInView={reduceMotion ? undefined : { opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: true, amount: 0.14, margin: "0px 0px -6% 0px" }}
+      transition={{ duration: 0.58, delay, ease: [0.16, 1, 0.3, 1] }}
     >
       {children}
     </motion.div>
@@ -87,7 +89,7 @@ function ProjectVisual({ type }: { type: PortfolioProject["visual"] }) {
             initial={{ width: 0 }}
             whileInView={{ width: "72%" }}
             viewport={{ once: true }}
-            transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
+            transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
           />
         </div>
         <div className="chart-grid">
@@ -97,7 +99,7 @@ function ProjectVisual({ type }: { type: PortfolioProject["visual"] }) {
               initial={{ height: 0 }}
               whileInView={{ height: `${height}%` }}
               viewport={{ once: true }}
-              transition={{ duration: 0.7, delay: 0.15 + i * 0.06, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.45, delay: 0.08 + i * 0.04, ease: [0.16, 1, 0.3, 1] }}
             />
           ))}
         </div>
@@ -117,8 +119,8 @@ function ProjectVisual({ type }: { type: PortfolioProject["visual"] }) {
         </div>
         <motion.div
           className="map-pin"
-          animate={{ scale: [1, 1.12, 1], opacity: [1, 0.85, 1] }}
-          transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
+          animate={{ scale: [1, 1.08, 1] }}
+          transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
         />
         <div className="wreck-caption mono">5,649 RECORDS / OPEN DATA</div>
       </div>
@@ -162,8 +164,8 @@ function ProjectCard({
   return (
     <motion.article
       className="project-card"
-      whileHover={{ y: -4 }}
-      transition={{ type: "spring", stiffness: 260, damping: 22 }}
+      whileHover={{ y: -8 }}
+      transition={{ type: "spring", stiffness: 340, damping: 24 }}
     >
       <div className="project-info">
         <span className="project-index mono">
@@ -174,19 +176,31 @@ function ProjectCard({
         <p>{project.description}</p>
         <div className="project-actions">
           {project.liveUrl ? (
-            <a className="button button-primary" href={project.liveUrl} target="_blank" rel="noopener noreferrer">
+            <MagneticAnchor
+              className="button button-primary"
+              href={project.liveUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               {project.visual === "wreck" ? "Explore dataset" : "Live demo"} <ExternalLink size={14} />
-            </a>
+            </MagneticAnchor>
           ) : null}
-          <a className="button button-quiet" href={project.sourceUrl} target="_blank" rel="noopener noreferrer">
+          <MagneticAnchor
+            className="button button-quiet"
+            href={project.sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             View source <Github size={14} />
-          </a>
+          </MagneticAnchor>
           <a className="text-link mono" href={`#${detailId}`}>
             DETAILS <ArrowDown size={14} />
           </a>
         </div>
       </div>
-      <ProjectVisual type={project.visual} />
+      <div className="project-visual-wrap">
+        <ProjectVisual type={project.visual} />
+      </div>
     </motion.article>
   );
 }
@@ -279,7 +293,8 @@ function App() {
   const [dataSource, setDataSource] = useState<"live" | "synced" | "fallback">("fallback");
   const reduceMotion = useReducedMotion();
   const { scrollYProgress } = useScroll();
-  const heroParallax = useTransform(scrollYProgress, [0, 0.2], [0, reduceMotion ? 0 : 40]);
+  const smoothProgress = useSpring(scrollYProgress, { stiffness: 120, damping: 28, restDelta: 0.001 });
+  const heroParallax = useTransform(scrollYProgress, [0, 0.18], [0, reduceMotion ? 0 : 56]);
   const closeMenu = () => setMenuOpen(false);
 
   useEffect(() => {
@@ -311,6 +326,8 @@ function App() {
 
   return (
     <div className="site-shell">
+      <SmoothScroll />
+      <motion.div className="scroll-progress" style={{ scaleX: smoothProgress }} aria-hidden="true" />
       <div className="atmosphere" aria-hidden="true">
         <span className="orb orb-a" />
         <span className="orb orb-b" />
@@ -338,9 +355,9 @@ function App() {
               Connect on LinkedIn <ArrowUpRight size={15} />
             </a>
           </div>
-          <a className="nav-cta" href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
+          <MagneticAnchor className="nav-cta" href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
             Connect on LinkedIn <ArrowUpRight size={15} />
-          </a>
+          </MagneticAnchor>
           <button
             className="menu-toggle"
             onClick={() => setMenuOpen((open) => !open)}
@@ -357,24 +374,24 @@ function App() {
           <div className="hero-copy">
             <motion.p
               className="brand-mark"
-              initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+              initial={reduceMotion ? false : { opacity: 0, y: 22 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7 }}
+              transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
             >
               Eshtiaq Ahmad
             </motion.p>
             <motion.div
-              initial={reduceMotion ? false : { opacity: 0, y: 18 }}
+              initial={reduceMotion ? false : { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.08 }}
+              transition={{ duration: 0.5, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
               className="eyebrow"
             >
               <span className="status-dot" /> BUILDING TOWARD AI/ML <i>·</i> DHAKA, BANGLADESH
             </motion.div>
             <motion.h1
-              initial={reduceMotion ? false : { opacity: 0, y: 24 }}
+              initial={reduceMotion ? false : { opacity: 0, y: 28 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.85, delay: 0.14 }}
+              transition={{ duration: 0.65, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
             >
               I turn curiosity
               <br />
@@ -386,29 +403,40 @@ function App() {
               </b>
             </motion.h1>
             <motion.p
-              initial={reduceMotion ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.8, delay: 0.28 }}
+              initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
             >
               Software Engineering student at Daffodil International University, exploring Python, data
               science, machine learning, and thoughtful products that solve real problems.
             </motion.p>
             <motion.div
               className="hero-actions"
-              initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+              initial={reduceMotion ? false : { opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.36 }}
+              transition={{ duration: 0.5, delay: 0.28, ease: [0.16, 1, 0.3, 1] }}
             >
-              <a className="button button-primary" href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
+              <MagneticAnchor
+                className="button button-primary"
+                href={LINKEDIN_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 Connect on LinkedIn <ArrowUpRight size={16} />
-              </a>
-              <a className="button button-quiet" href="#projects">
+              </MagneticAnchor>
+              <MagneticAnchor className="button button-quiet" href="#projects">
                 Explore projects <ArrowUpRight size={16} />
-              </a>
+              </MagneticAnchor>
             </motion.div>
           </div>
 
-          <motion.div className="terminal-wrap" style={{ y: heroParallax }}>
+          <motion.div
+            className="terminal-wrap"
+            style={{ y: heroParallax }}
+            initial={reduceMotion ? false : { opacity: 0, y: 30, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.7, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
+          >
             <div className="terminal-card">
               <div className="terminal-top">
                 <span className="terminal-dots">
@@ -561,8 +589,8 @@ function App() {
               <Reveal key={skill.label} delay={index * 0.08}>
                 <motion.article
                   className="skill-card"
-                  whileHover={reduceMotion ? undefined : { y: -6 }}
-                  transition={{ type: "spring", stiffness: 280, damping: 20 }}
+                  whileHover={reduceMotion ? undefined : { y: -10, scale: 1.015 }}
+                  transition={{ type: "spring", stiffness: 360, damping: 22 }}
                 >
                   <div className="skill-card-top">
                     <skill.icon size={22} strokeWidth={1.5} />
@@ -657,12 +685,22 @@ function App() {
               AI.
             </p>
             <div className="hero-actions">
-              <a className="button button-primary" href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
+              <MagneticAnchor
+                className="button button-primary"
+                href={LINKEDIN_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 Connect on LinkedIn <ArrowUpRight size={16} />
-              </a>
-              <a className="button button-quiet" href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
+              </MagneticAnchor>
+              <MagneticAnchor
+                className="button button-quiet"
+                href={GITHUB_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 View GitHub <ArrowUpRight size={16} />
-              </a>
+              </MagneticAnchor>
             </div>
           </Reveal>
         </section>
