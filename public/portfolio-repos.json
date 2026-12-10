@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T14:58:06.926Z",
+  "generatedAt": "2026-12-10T16:57:26.253Z",
   "username": "Eshtiaq-a",
   "source": "github",
   "policy": {
@@ -55,15 +55,15 @@
         "A public data-explorer website for browsing the collection"
       ],
       "language": "HTML",
-      "stars": 1,
+      "stars": 2,
       "forks": 0,
       "topics": [
         "ship",
         "ship-crash",
         "shipping"
       ],
-      "updatedAt": "2026-12-03T05:41:26Z",
-      "pushedAt": "2026-12-08T16:44:10Z",
+      "updatedAt": "2026-12-10T08:18:57Z",
+      "pushedAt": "2026-12-10T03:48:46Z",
       "createdAt": "2026-07-24T10:12:50Z",
       "score": 100,
       "decision": "publish",
@@ -109,37 +109,6 @@
       ]
     },
     {
-      "id": "1464469266",
-      "name": "Clear-Cart",
-      "title": "Clear Cart",
-      "tag": "TYPESCRIPT",
-      "description": "a platform where you can see discounted products from many companies around the globe",
-      "liveUrl": "https://www.clearcart.live/",
-      "sourceUrl": "https://github.com/Eshtiaq-a/Clear-Cart",
-      "visual": "code",
-      "details": [
-        "a platform where you can see discounted products from many companies around the globe",
-        "Primary language: TypeScript",
-        "Live deployment: https://www.clearcart.live/"
-      ],
-      "language": "TypeScript",
-      "stars": 0,
-      "forks": 0,
-      "topics": [],
-      "updatedAt": "2026-12-04T06:25:10Z",
-      "pushedAt": "2026-12-04T07:00:35Z",
-      "createdAt": "2026-11-19T17:38:53Z",
-      "score": 100,
-      "decision": "publish",
-      "featured": false,
-      "sortPriority": 900,
-      "evidence": [
-        "Public GitHub repository: https://github.com/Eshtiaq-a/Clear-Cart",
-        "Verified homepage: https://www.clearcart.live/",
-        "Owner-provided repository description"
-      ]
-    },
-    {
       "id": "1464649376",
       "name": "Eshtiaq_Ai",
       "title": "Eshtiaq Ai",
@@ -154,11 +123,11 @@
         "Live deployment: https://portfolio-main-gilt-nu.vercel.app"
       ],
       "language": "TypeScript",
-      "stars": 0,
+      "stars": 1,
       "forks": 0,
       "topics": [],
-      "updatedAt": "2026-12-03T04:00:50Z",
-      "pushedAt": "2026-12-08T13:21:17Z",
+      "updatedAt": "2026-12-10T08:19:01Z",
+      "pushedAt": "2026-12-09T14:58:08Z",
       "createdAt": "2026-11-19T20:49:27Z",
       "score": 100,
       "decision": "publish",
@@ -167,6 +136,37 @@
       "evidence": [
         "Public GitHub repository: https://github.com/Eshtiaq-a/Eshtiaq_Ai",
         "Verified homepage: https://portfolio-main-gilt-nu.vercel.app",
+        "Owner-provided repository description"
+      ]
+    },
+    {
+      "id": "1464469266",
+      "name": "Clear-Cart",
+      "title": "Clear Cart",
+      "tag": "TYPESCRIPT",
+      "description": "a platform where you can see discounted products from many companies around the globe",
+      "liveUrl": "https://www.clearcart.live/",
+      "sourceUrl": "https://github.com/Eshtiaq-a/Clear-Cart",
+      "visual": "code",
+      "details": [
+        "a platform where you can see discounted products from many companies around the globe",
+        "Primary language: TypeScript",
+        "Live deployment: https://www.clearcart.live/"
+      ],
+      "language": "TypeScript",
+      "stars": 1,
+      "forks": 0,
+      "topics": [],
+      "updatedAt": "2026-12-10T08:18:57Z",
+      "pushedAt": "2026-12-10T14:09:16Z",
+      "createdAt": "2026-11-19T17:38:53Z",
+      "score": 100,
+      "decision": "publish",
+      "featured": false,
+      "sortPriority": 900,
+      "evidence": [
+        "Public GitHub repository: https://github.com/Eshtiaq-a/Clear-Cart",
+        "Verified homepage: https://www.clearcart.live/",
         "Owner-provided repository description"
       ]
     },
@@ -185,16 +185,16 @@
         "Source-first project"
       ],
       "language": "TypeScript",
-      "stars": 0,
+      "stars": 1,
       "forks": 0,
       "topics": [],
-      "updatedAt": "2026-12-09T06:21:19Z",
-      "pushedAt": "2026-12-09T14:18:59Z",
+      "updatedAt": "2026-12-10T08:18:55Z",
+      "pushedAt": "2026-12-10T10:27:32Z",
       "createdAt": "2026-12-05T19:58:36Z",
-      "score": 65,
+      "score": 68,
       "decision": "publish",
       "featured": false,
-      "sortPriority": 935,
+      "sortPriority": 932,
       "evidence": [
         "Public GitHub repository: https://github.com/Eshtiaq-a/weivgraph",
         "Owner-provided repository description"
