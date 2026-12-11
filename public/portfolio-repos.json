@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T16:57:26.253Z",
+  "generatedAt": "2026-12-11T18:18:17.573Z",
   "username": "Eshtiaq-a",
   "source": "github",
   "policy": {
@@ -63,7 +63,7 @@
         "shipping"
       ],
       "updatedAt": "2026-12-10T08:18:57Z",
-      "pushedAt": "2026-12-10T03:48:46Z",
+      "pushedAt": "2026-12-10T20:53:45Z",
       "createdAt": "2026-07-24T10:12:50Z",
       "score": 100,
       "decision": "publish",
@@ -109,37 +109,6 @@
       ]
     },
     {
-      "id": "1464649376",
-      "name": "Eshtiaq_Ai",
-      "title": "Eshtiaq Ai",
-      "tag": "TYPESCRIPT",
-      "description": "this is my portfolio site where ill be sharing my works ",
-      "liveUrl": "https://portfolio-main-gilt-nu.vercel.app",
-      "sourceUrl": "https://github.com/Eshtiaq-a/Eshtiaq_Ai",
-      "visual": "code",
-      "details": [
-        "this is my portfolio site where ill be sharing my works ",
-        "Primary language: TypeScript",
-        "Live deployment: https://portfolio-main-gilt-nu.vercel.app"
-      ],
-      "language": "TypeScript",
-      "stars": 1,
-      "forks": 0,
-      "topics": [],
-      "updatedAt": "2026-12-10T08:19:01Z",
-      "pushedAt": "2026-12-09T14:58:08Z",
-      "createdAt": "2026-11-19T20:49:27Z",
-      "score": 100,
-      "decision": "publish",
-      "featured": false,
-      "sortPriority": 900,
-      "evidence": [
-        "Public GitHub repository: https://github.com/Eshtiaq-a/Eshtiaq_Ai",
-        "Verified homepage: https://portfolio-main-gilt-nu.vercel.app",
-        "Owner-provided repository description"
-      ]
-    },
-    {
       "id": "1464469266",
       "name": "Clear-Cart",
       "title": "Clear Cart",
@@ -154,10 +123,10 @@
         "Live deployment: https://www.clearcart.live/"
       ],
       "language": "TypeScript",
-      "stars": 1,
+      "stars": 2,
       "forks": 0,
       "topics": [],
-      "updatedAt": "2026-12-10T08:18:57Z",
+      "updatedAt": "2026-12-10T17:46:52Z",
       "pushedAt": "2026-12-10T14:09:16Z",
       "createdAt": "2026-11-19T17:38:53Z",
       "score": 100,
@@ -167,6 +136,37 @@
       "evidence": [
         "Public GitHub repository: https://github.com/Eshtiaq-a/Clear-Cart",
         "Verified homepage: https://www.clearcart.live/",
+        "Owner-provided repository description"
+      ]
+    },
+    {
+      "id": "1464649376",
+      "name": "Eshtiaq_Ai",
+      "title": "Eshtiaq Ai",
+      "tag": "TYPESCRIPT",
+      "description": "this is my portfolio site where ill be sharing my works ",
+      "liveUrl": "https://portfolio-main-gilt-nu.vercel.app",
+      "sourceUrl": "https://github.com/Eshtiaq-a/Eshtiaq_Ai",
+      "visual": "code",
+      "details": [
+        "this is my portfolio site where ill be sharing my works ",
+        "Primary language: TypeScript",
+        "Live deployment: https://portfolio-main-gilt-nu.vercel.app"
+      ],
+      "language": "TypeScript",
+      "stars": 2,
+      "forks": 0,
+      "topics": [],
+      "updatedAt": "2026-12-10T17:46:49Z",
+      "pushedAt": "2026-12-10T16:57:28Z",
+      "createdAt": "2026-11-19T20:49:27Z",
+      "score": 100,
+      "decision": "publish",
+      "featured": false,
+      "sortPriority": 900,
+      "evidence": [
+        "Public GitHub repository: https://github.com/Eshtiaq-a/Eshtiaq_Ai",
+        "Verified homepage: https://portfolio-main-gilt-nu.vercel.app",
         "Owner-provided repository description"
       ]
     },
@@ -185,16 +185,16 @@
         "Source-first project"
       ],
       "language": "TypeScript",
-      "stars": 1,
+      "stars": 2,
       "forks": 0,
       "topics": [],
-      "updatedAt": "2026-12-10T08:18:55Z",
+      "updatedAt": "2026-12-10T17:46:53Z",
       "pushedAt": "2026-12-10T10:27:32Z",
       "createdAt": "2026-12-05T19:58:36Z",
-      "score": 68,
+      "score": 71,
       "decision": "publish",
       "featured": false,
-      "sortPriority": 932,
+      "sortPriority": 929,
       "evidence": [
         "Public GitHub repository: https://github.com/Eshtiaq-a/weivgraph",
         "Owner-provided repository description"
