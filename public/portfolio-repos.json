@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T16:06:20.124Z",
+  "generatedAt": "2026-12-14T17:33:34.670Z",
   "username": "Eshtiaq-a",
   "source": "github",
   "policy": {
@@ -55,15 +55,15 @@
         "A public data-explorer website for browsing the collection"
       ],
       "language": "HTML",
-      "stars": 2,
+      "stars": 3,
       "forks": 0,
       "topics": [
         "ship",
         "ship-crash",
         "shipping"
       ],
-      "updatedAt": "2026-12-10T08:18:57Z",
-      "pushedAt": "2026-12-12T20:45:28Z",
+      "updatedAt": "2026-12-13T18:31:09Z",
+      "pushedAt": "2026-12-13T19:57:03Z",
       "createdAt": "2026-07-24T10:12:50Z",
       "score": 100,
       "decision": "publish",
@@ -123,11 +123,11 @@
         "Live deployment: https://www.clearcart.live/"
       ],
       "language": "TypeScript",
-      "stars": 2,
+      "stars": 3,
       "forks": 0,
       "topics": [],
-      "updatedAt": "2026-12-10T17:46:52Z",
-      "pushedAt": "2026-12-10T14:09:16Z",
+      "updatedAt": "2026-12-13T18:31:11Z",
+      "pushedAt": "2026-12-13T21:13:12Z",
       "createdAt": "2026-11-19T17:38:53Z",
       "score": 100,
       "decision": "publish",
@@ -154,11 +154,11 @@
         "Live deployment: https://portfolio-main-gilt-nu.vercel.app"
       ],
       "language": "TypeScript",
-      "stars": 2,
+      "stars": 3,
       "forks": 0,
       "topics": [],
-      "updatedAt": "2026-12-10T17:46:49Z",
-      "pushedAt": "2026-12-12T16:58:10Z",
+      "updatedAt": "2026-12-13T18:31:07Z",
+      "pushedAt": "2026-12-13T16:06:21Z",
       "createdAt": "2026-11-19T20:49:27Z",
       "score": 100,
       "decision": "publish",
@@ -185,16 +185,16 @@
         "Source-first project"
       ],
       "language": "TypeScript",
-      "stars": 2,
+      "stars": 3,
       "forks": 0,
       "topics": [],
-      "updatedAt": "2026-12-10T17:46:53Z",
+      "updatedAt": "2026-12-13T18:31:13Z",
       "pushedAt": "2026-12-10T10:27:32Z",
       "createdAt": "2026-12-05T19:58:36Z",
-      "score": 71,
+      "score": 74,
       "decision": "publish",
       "featured": false,
-      "sortPriority": 929,
+      "sortPriority": 926,
       "evidence": [
         "Public GitHub repository: https://github.com/Eshtiaq-a/weivgraph",
         "Owner-provided repository description"
