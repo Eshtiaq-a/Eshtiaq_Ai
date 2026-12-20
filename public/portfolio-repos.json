@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T07:59:20.397Z",
+  "generatedAt": "2026-12-20T08:16:58.598Z",
   "username": "Eshtiaq-a",
   "source": "github",
   "policy": {
@@ -8,7 +8,7 @@
     "excludeAssignmentsTestsPractice": true,
     "publishThreshold": 70
   },
-  "count": 6,
+  "count": 7,
   "projects": [
     {
       "id": "1474232360",
@@ -63,7 +63,7 @@
         "shipping"
       ],
       "updatedAt": "2026-12-17T20:10:18Z",
-      "pushedAt": "2026-12-18T11:19:49Z",
+      "pushedAt": "2026-12-19T10:47:23Z",
       "createdAt": "2026-07-24T10:12:50Z",
       "score": 100,
       "decision": "publish",
@@ -158,7 +158,7 @@
       "forks": 0,
       "topics": [],
       "updatedAt": "2026-12-13T18:31:07Z",
-      "pushedAt": "2026-12-18T08:24:01Z",
+      "pushedAt": "2026-12-19T07:59:21Z",
       "createdAt": "2026-11-19T20:49:27Z",
       "score": 100,
       "decision": "publish",
@@ -197,6 +197,36 @@
       "sortPriority": 926,
       "evidence": [
         "Public GitHub repository: https://github.com/Eshtiaq-a/weivgraph",
+        "Owner-provided repository description"
+      ]
+    },
+    {
+      "id": "1503745096",
+      "name": "Ops-Room-",
+      "title": "Ops Room",
+      "tag": "SOFTWARE",
+      "description": "Overlooking  center for agents working together ",
+      "liveUrl": "",
+      "sourceUrl": "https://github.com/Eshtiaq-a/Ops-Room-",
+      "visual": "code",
+      "details": [
+        "Overlooking  center for agents working together ",
+        "Primary language: Software",
+        "Source-first project"
+      ],
+      "language": "Software",
+      "stars": 0,
+      "forks": 0,
+      "topics": [],
+      "updatedAt": "2026-12-19T22:15:46Z",
+      "pushedAt": "2026-12-19T22:15:46Z",
+      "createdAt": "2026-12-19T22:15:44Z",
+      "score": 65,
+      "decision": "publish",
+      "featured": false,
+      "sortPriority": 935,
+      "evidence": [
+        "Public GitHub repository: https://github.com/Eshtiaq-a/Ops-Room-",
         "Owner-provided repository description"
       ]
     }
