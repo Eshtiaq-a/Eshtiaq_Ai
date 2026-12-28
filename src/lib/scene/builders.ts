@@ -481,11 +481,15 @@ export function buildStudioRoomWithMonitor(
     wallClock: ThreeNS.Texture;
     laptopScreen: ThreeNS.Texture;
   },
+  cloudTex: ThreeNS.Texture,
 ): {
   group: ThreeNS.Group;
   screenMat: ThreeNS.MeshBasicMaterial;
   screenMesh: ThreeNS.Mesh;
   roomLights: ThreeNS.PointLight[];
+  catBody: ThreeNS.Group;
+  catTailPivot: ThreeNS.Group;
+  steamSprites: Array<{ mesh: ThreeNS.Mesh; seed: number }>;
 } {
   const group = new THREE.Group();
   // Elevated cleanly above the tower concrete slab (y = 8.48) so floor NEVER z-fights!
@@ -697,22 +701,169 @@ export function buildStudioRoomWithMonitor(
   pillow.scale.set(1.4, 1.0, 0.72);
   pillow.position.set(-0.78, 0.84, 0);
 
-  // Detailed sleeping orange tabby cat (rounded body, head, two pointed ears & curled tail!)
-  const catMat = new THREE.MeshStandardMaterial({ color: 0xd9863b, roughness: 0.86 });
-  const catBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.34, 8, 12), catMat);
-  catBody.rotation.z = Math.PI / 2;
-  catBody.position.set(0.28, 0.91, 0.05);
-  const catHead = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), catMat);
-  catHead.position.set(0.58, 0.96, 0.05);
-  const earGeo = new THREE.ConeGeometry(0.055, 0.12, 4);
-  const earL = new THREE.Mesh(earGeo, catMat);
-  earL.position.set(0.56, 1.1, -0.02);
-  const earR = new THREE.Mesh(earGeo, catMat);
-  earR.position.set(0.56, 1.1, 0.12);
-  const catTail = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.032, 8, 16, Math.PI * 1.1), catMat);
-  catTail.rotation.x = Math.PI / 2;
-  catTail.position.set(0.05, 0.84, 0.1);
-  bedGroup.add(mattress, duvet, pillow, catBody, catHead, earL, earR, catTail);
+  // Detailed sleeping white-and-brown mixed-fur cat (calico/bi-color fur texture, closed sleeping eyes,
+  // curled front paws, pink inner ears, gentle breathing & slowly swinging articulated tail!)
+  const furCanvas = document.createElement("canvas");
+  furCanvas.width = 256;
+  furCanvas.height = 256;
+  const fctx = furCanvas.getContext("2d")!;
+  fctx.fillStyle = "#f2ebe1"; // warm cream-white fur base
+  fctx.fillRect(0, 0, 256, 256);
+  // Organic warm chestnut & dark brown mixed-fur patches
+  const patches = [
+    [40, 50, 72, 54, "#8b5732"],
+    [150, 40, 80, 62, "#6d4022"],
+    [110, 140, 90, 58, "#9b6339"],
+    [205, 165, 65, 50, "#5c341a"],
+    [25, 180, 60, 48, "#a66d42"],
+    [175, 225, 58, 42, "#784928"],
+  ] as const;
+  patches.forEach(([x, y, rx, ry, col]) => {
+    fctx.fillStyle = col;
+    fctx.beginPath();
+    fctx.ellipse(x, y, rx, ry, 0.35, 0, Math.PI * 2);
+    fctx.fill();
+  });
+  // Fine fur hair strokes for soft mixed-fur texture
+  for (let i = 0; i < 650; i++) {
+    const fx = (i * 73) % 256;
+    const fy = (i * 137) % 256;
+    fctx.strokeStyle = i % 3 === 0 ? "rgba(248,242,232,0.55)" : i % 2 === 0 ? "rgba(92,52,26,0.42)" : "rgba(155,99,57,0.45)";
+    fctx.lineWidth = 1.4;
+    fctx.beginPath();
+    fctx.moveTo(fx, fy);
+    fctx.lineTo(fx + 7, fy + ((i % 5) - 2));
+    fctx.stroke();
+  }
+  const catFurTex = new THREE.CanvasTexture(furCanvas);
+  catFurTex.colorSpace = THREE.SRGBColorSpace;
+
+  // Sleeping cat face texture (closed peaceful eyes, tiny pink nose, soft whiskers, brown forehead patch)
+  const faceCanvas = document.createElement("canvas");
+  faceCanvas.width = 128;
+  faceCanvas.height = 128;
+  const cctx = faceCanvas.getContext("2d")!;
+  cctx.fillStyle = "#f4ede3";
+  cctx.fillRect(0, 0, 128, 128);
+  // Brown mixed-fur forehead & right cheek patch
+  cctx.fillStyle = "#7a4a27";
+  cctx.beginPath();
+  cctx.ellipse(42, 34, 42, 30, -0.2, 0, Math.PI * 2);
+  cctx.fill();
+  cctx.fillStyle = "#9b643b";
+  cctx.beginPath();
+  cctx.ellipse(94, 40, 32, 26, 0.25, 0, Math.PI * 2);
+  cctx.fill();
+  // Peaceful closed sleeping eyes (curved U arcs)
+  cctx.strokeStyle = "#2b1b12";
+  cctx.lineWidth = 3.2;
+  cctx.lineCap = "round";
+  cctx.beginPath();
+  cctx.arc(46, 66, 9, 0.15 * Math.PI, 0.85 * Math.PI);
+  cctx.stroke();
+  cctx.beginPath();
+  cctx.arc(82, 66, 9, 0.15 * Math.PI, 0.85 * Math.PI);
+  cctx.stroke();
+  // Tiny pink nose + relaxed sleeping mouth
+  cctx.fillStyle = "#d98b8b";
+  cctx.beginPath();
+  cctx.moveTo(59, 77);
+  cctx.lineTo(69, 77);
+  cctx.lineTo(64, 83);
+  cctx.closePath();
+  cctx.fill();
+  cctx.strokeStyle = "#5c3d2e";
+  cctx.lineWidth = 1.8;
+  cctx.beginPath();
+  cctx.arc(60, 86, 4, 0, Math.PI);
+  cctx.arc(68, 86, 4, 0, Math.PI);
+  cctx.stroke();
+  // Soft whiskers
+  cctx.strokeStyle = "rgba(70,50,38,0.55)";
+  cctx.lineWidth = 1.2;
+  [-1, 1].forEach((s) => {
+    [74, 80, 86].forEach((wy, idx) => {
+      cctx.beginPath();
+      cctx.moveTo(64 + s * 16, wy);
+      cctx.lineTo(64 + s * 42, wy + (idx - 1) * 4);
+      cctx.stroke();
+    });
+  });
+  const catFaceTex = new THREE.CanvasTexture(faceCanvas);
+  catFaceTex.colorSpace = THREE.SRGBColorSpace;
+
+  const catMixedMat = new THREE.MeshStandardMaterial({ map: catFurTex, roughness: 0.9 });
+  const catWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf4ede3, roughness: 0.9 });
+  const catBrownMat = new THREE.MeshStandardMaterial({ color: 0x7a4a27, roughness: 0.9 });
+  const catPinkMat = new THREE.MeshStandardMaterial({ color: 0xd99696, roughness: 0.85 });
+
+  const catBody = new THREE.Group();
+  catBody.position.set(0.32, 0.82, 0.08);
+
+  // Curled-up sleeping torso (slightly flattened cozy oval)
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 14), catMixedMat);
+  torso.scale.set(1.48, 0.72, 1.08);
+  torso.position.set(-0.04, 0.14, 0);
+  catBody.add(torso);
+
+  // Tucked haunch / hip for natural sleeping posture
+  const haunch = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 12), catBrownMat);
+  haunch.scale.set(1.15, 0.82, 1.02);
+  haunch.position.set(-0.24, 0.12, 0.04);
+  catBody.add(haunch);
+
+  // White chest ruff & two tucked cream front paws under the chin!
+  const chest = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), catWhiteMat);
+  chest.position.set(0.18, 0.11, 0.04);
+  const pawL = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.11, 6, 10), catWhiteMat);
+  pawL.rotation.z = Math.PI / 2;
+  pawL.position.set(0.28, 0.045, 0.11);
+  const pawR = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.11, 6, 10), catWhiteMat);
+  pawR.rotation.z = Math.PI / 2;
+  pawR.position.set(0.28, 0.045, -0.02);
+  catBody.add(chest, pawL, pawR);
+
+  // Resting sleeping head turned slightly toward the room so the peaceful face is clearly visible!
+  const headGroup = new THREE.Group();
+  headGroup.position.set(0.25, 0.17, 0.05);
+  headGroup.rotation.set(0.14, 0.35, -0.18);
+  const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 14), catMixedMat);
+  headMesh.scale.set(1.06, 0.94, 0.98);
+  const facePlate = new THREE.Mesh(
+    new THREE.CircleGeometry(0.115, 20),
+    new THREE.MeshStandardMaterial({ map: catFaceTex, roughness: 0.88 }),
+  );
+  facePlate.position.set(0, -0.005, 0.122);
+  headGroup.add(headMesh, facePlate);
+
+  // Two pointed triangular cat ears with warm pink inner ear triangles
+  [-1, 1].forEach((side) => {
+    const earOuter = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.11, 4), side < 0 ? catBrownMat : catWhiteMat);
+    earOuter.position.set(side * 0.075, 0.125, 0.01);
+    earOuter.rotation.set(0.12, 0, -side * 0.24);
+    const earInner = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.072, 3), catPinkMat);
+    earInner.position.set(side * 0.075, 0.12, 0.032);
+    earInner.rotation.set(0.12, 0, -side * 0.24);
+    headGroup.add(earOuter, earInner);
+  });
+  catBody.add(headGroup);
+
+  // Articulated white-and-brown fluffy tail anchored at rump so it swings slowly in the animation loop!
+  const catTailPivot = new THREE.Group();
+  catTailPivot.position.set(-0.34, 0.1, 0.06);
+  const tailSeg1 = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 0.18, 6, 10), catBrownMat);
+  tailSeg1.rotation.z = Math.PI / 2 - 0.12;
+  tailSeg1.position.set(-0.1, 0.01, 0.04);
+  const tailSeg2 = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.17, 6, 10), catWhiteMat);
+  tailSeg2.rotation.z = Math.PI / 2 + 0.18;
+  tailSeg2.rotation.y = 0.45;
+  tailSeg2.position.set(-0.24, 0.03, 0.11);
+  const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), catBrownMat);
+  tailTip.position.set(-0.32, 0.055, 0.16);
+  catTailPivot.add(tailSeg1, tailSeg2, tailTip);
+  catBody.add(catTailPivot);
+
+  bedGroup.add(mattress, duvet, pillow, catBody);
   group.add(bedGroup);
 
   // Potted monstera plant in matte stoneware planter (never blows out!)
@@ -841,6 +992,23 @@ export function buildStudioRoomWithMonitor(
   mugHandle.position.set(0.102, 0.12, 0);
   mugGroup.add(mugBody, mugRim, coffeeDisc, mugHandle);
 
+  // Soft rising coffee steam / fog wisps curling continuously out of the hot mug!
+  const steamSprites: Array<{ mesh: ThreeNS.Mesh; seed: number }> = [];
+  for (let i = 0; i < 6; i++) {
+    const steamMat = new THREE.MeshBasicMaterial({
+      map: cloudTex,
+      color: 0xf5efe6,
+      transparent: true,
+      opacity: 0.24,
+      depthWrite: false,
+      blending: THREE.NormalBlending,
+    });
+    const puff = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.26), steamMat);
+    puff.position.set(0, 0.28 + i * 0.08, 0);
+    mugGroup.add(puff);
+    steamSprites.push({ mesh: puff, seed: i * 1.15 });
+  }
+
   const hpStand = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.08, 0.48, 8), assets.darkSteelMat);
   hpStand.position.set(2.36, 1.36, 0.04);
   deskGroup.add(kb, kbGlow, mouse, mugGroup, hpStand);
@@ -856,7 +1024,15 @@ export function buildStudioRoomWithMonitor(
   ceilingFill.position.set(0, 4.0, -1.2);
   group.add(deskLampLight, monitorGlowLight, ceilingFill);
 
-  return { group, screenMat, screenMesh, roomLights: [deskLampLight, monitorGlowLight, ceilingFill] };
+  return {
+    group,
+    screenMat,
+    screenMesh,
+    roomLights: [deskLampLight, monitorGlowLight, ceilingFill],
+    catBody,
+    catTailPivot,
+    steamSprites,
+  };
 }
 
 /**
