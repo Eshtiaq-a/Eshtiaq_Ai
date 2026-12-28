@@ -762,7 +762,7 @@ export function ArchitecturalJourney({
         earth.cloudMat.opacity = earthWindow * 0.88;
         earth.moonMat.opacity = earthWindow * 0.9;
         earth.atmoUniforms.uOpacity.value = earthWindow;
-        spaceSun.intensity = smoothstep(0.84, 0.88, p) * 2.6;
+        spaceSun.intensity = smoothstep(0.84, 0.88, p) * lerp(2.2, 1.15, smoothstep(0.90, 0.95, p));
 
         // Starbase volumetric pad searchlights (visible on Chapter 06-07 launchpad)
         padBeamVol.uniforms.uOpacity.value =
@@ -808,7 +808,7 @@ export function ArchitecturalJourney({
           0.95 + Math.cos(elapsed * 24) * 0.05,
         );
         launch.raptorGlowMat.color.setHex(ignition > 0.1 ? 0xff8c24 : 0x22262c);
-        launch.engineLight.intensity = ignition * 115;
+        launch.engineLight.intensity = ignition * 22;
 
         // Fire-lit warm orange launch exhaust smoke clouds bursting sideways on pad!
         launch.smokeSprites.forEach((sp, idx) => {
@@ -904,9 +904,9 @@ export function ArchitecturalJourney({
           });
           earth.earthGroup.rotation.y = elapsed * 0.012;
           earth.cloudMesh.rotation.y = elapsed * 0.018;
-          // Continuous crisp forward-motion speed lines streaming back past Starship in pure black outer space!
-          const streakOp = smoothstep(0.86, 0.92, clamped) * 0.96;
-          spaceStreaks.update(dt * 1.35, streakOp, pointer.x, pointer.y);
+          // Continuous 3D hypersonic warp speed-streaks rushing past Starship in pure black outer space!
+          const streakOp = smoothstep(0.86, 0.92, clamped) * 0.88;
+          spaceStreaks.update(dt * 1.25, streakOp, pointer.x, pointer.y);
           starfield.group.rotation.z = elapsed * 0.006;
         } else {
           spaceStreaks.update(0, 0, 0, 0);
