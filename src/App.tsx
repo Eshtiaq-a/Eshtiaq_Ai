@@ -337,7 +337,7 @@ function App() {
       <header className="nav-wrap">
         <nav className="nav-bar" aria-label="Primary navigation">
           <a className="brand" href="#top" onClick={closeMenu}>
-            Eshtiaq Ahmad <span>AI/ML ENGINEER IN PROGRESS</span>
+            Eshtiaq Ahmad <span>AI ENGINEER IN PROGRESS</span>
           </a>
           <div className={`nav-links ${menuOpen ? "is-open" : ""}`}>
             {["workspace", "projects", "skills", "about", "credentials", "contact"].map((item) => (
@@ -386,7 +386,7 @@ function App() {
               transition={{ duration: 0.5, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
               className="eyebrow"
             >
-              <span className="status-dot" /> BUILDING TOWARD AI/ML <i>·</i> DHAKA, BANGLADESH
+              <span className="status-dot" /> BUILDING TOWARD AI <i>·</i> DHAKA, BANGLADESH
             </motion.div>
             <motion.h1
               initial={reduceMotion ? false : { opacity: 0, y: 28 }}
@@ -458,7 +458,7 @@ function App() {
                   <span className="syntax-string">"Software Engineering Student"</span>,{"\n"}
                   {"  "}
                   <span className="syntax-key">"focus"</span>: [
-                  <span className="syntax-string">"AI/ML"</span>, <span className="syntax-string">"Data Science"</span>
+                  <span className="syntax-string">"AI"</span>, <span className="syntax-string">"Data Science"</span>
                   , <span className="syntax-string">"Python"</span>],{"\n"}
                   {"  "}
                   <span className="syntax-key">"learning"</span>: <span className="syntax-bool">True</span>
