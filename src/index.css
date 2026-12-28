@@ -633,6 +633,7 @@ main[id] {
   height: 7px;
   border-radius: 50%;
   background: var(--green);
+  flex-shrink: 0;
 }
 
 .terminal-diag-btn {
