@@ -3,10 +3,29 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   Design System Tokens — Park UI 12-Step Neutral Scale + Emerald Signal
+   Design System Tokens — GSAP Cream/Charcoal + Multi-Accent Palette
+   Dark charcoal ground, cream surfaces, macha/tangerine/cyan accents.
    Zero violet/lavender · High-contrast WCAG AA/AAA · GPU-friendly surfaces
    ========================================================================== */
 :root {
+  /* Ground & global */
+  --gsap-ground: #0e100f;
+  --gsap-surface: #191919;
+  --gsap-ink: #e8e8e8;
+  --gsap-muted: #bbbaa6;
+  --gsap-hairline: #42433d;
+
+  /* Accent palette (GSAP dark-charcoal theme) */
+  --gsap-accent-macha: #0ae448;
+  --gsap-accent-macha-grad: #abff84;
+  --gsap-accent-tangerine: #ff8709;
+  --gsap-accent-cyan: #00bae2;
+  --gsap-accent-pink: #fec5fb;
+  --gsap-accent-lilac: #9d95ff;
+
+  --gsap-ease: cubic-bezier(.23,1,.32,1);
+
+  /* 12-step neutral charcoal */
   --neutral-1: #090b0a;
   --neutral-2: #0d100e;
   --neutral-3: #121714;
@@ -20,14 +39,14 @@
   --neutral-11: #adbab2;
   --neutral-12: #f1f5f2;
 
-  --bg: var(--neutral-1);
-  --surface: var(--neutral-3);
-  --surface-raised: var(--neutral-4);
-  --border: var(--neutral-6);
-  --border-strong: var(--neutral-7);
-  --ink: var(--neutral-12);
-  --muted: var(--neutral-11);
-  --subtle: var(--neutral-10);
+  --bg: var(--gsap-ground);
+  --surface: var(--gsap-surface);
+  --surface-raised: #2a2e38;
+  --border: var(--gsap-hairline);
+  --border-strong: #5a5e6e;
+  --ink: var(--gsap-ink);
+  --muted: var(--gsap-muted);
+  --subtle: #5a5e6e;
 
   --green: #2ed47a;
   --green-hover: #42e38b;
@@ -46,7 +65,7 @@
   --wrap-max: 1280px;
   --gutter: clamp(20px, 4.5vw, 72px);
   --nav-h: 64px;
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease: var(--gsap-ease);
 
   font-family: "Sora", -apple-system, BlinkMacSystemFont, sans-serif;
   color: var(--ink);
