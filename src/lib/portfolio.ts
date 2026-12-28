@@ -34,7 +34,7 @@ export type PortfolioPayload = {
 };
 
 const GITHUB_USER = "Eshtiaq-a";
-const GITHUB_CACHE_KEY = `portfolio_github_repos_${GITHUB_USER}_v2`;
+const GITHUB_CACHE_KEY = `portfolio_github_repos_${GITHUB_USER}_v3`;
 const GITHUB_CACHE_TTL_MS = 15 * 60 * 1000;
 
 type CachedProjects = {
@@ -120,7 +120,14 @@ const FEATURED: Record<string, Partial<PortfolioProject> & { sortPriority?: numb
   },
 };
 
-const EXCLUDE_NAMES = new Set([GITHUB_USER.toLowerCase(), "portfolio-main", "test"]);
+const EXCLUDE_NAMES = new Set([
+  GITHUB_USER.toLowerCase(),
+  "portfolio-main",
+  "portfolio",
+  "eshtiaq_ai",
+  "eshtiaq-ai",
+  "test",
+]);
 const EXCLUDE_PATTERNS = [
   /^assignment[_-]?\d*$/i,
   /practice/i,
@@ -128,6 +135,7 @@ const EXCLUDE_PATTERNS = [
   /tutorial[-_]?clone/i,
   /^test[-_]/i,
   /[-_]test$/i,
+  /portfolio/i,
 ];
 
 type GhRepo = {
@@ -372,7 +380,14 @@ const portfolioUpstreamPool = new LoadBalancer<UpstreamResult>({
         if (!Array.isArray(data.projects) || data.projects.length === 0) {
           throw new Error("Synced JSON contained no projects");
         }
-        const enriched = data.projects.map((p) => {
+        const enriched = data.projects
+          .filter((p) => {
+            const lower = (p.name || "").toLowerCase();
+            if (EXCLUDE_NAMES.has(lower)) return false;
+            if (EXCLUDE_PATTERNS.some((re) => re.test(p.name || ""))) return false;
+            return true;
+          })
+          .map((p) => {
           const override = FEATURED[p.name];
           if (!override) return p;
           return {

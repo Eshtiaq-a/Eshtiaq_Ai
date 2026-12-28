@@ -16,6 +16,9 @@ const OUT = join(ROOT, "public", "portfolio-repos.json");
 const EXCLUDE_NAMES = new Set([
   USERNAME.toLowerCase(),
   "portfolio-main",
+  "portfolio",
+  "eshtiaq_ai",
+  "eshtiaq-ai",
   "test",
 ]);
 
@@ -26,6 +29,7 @@ const EXCLUDE_PATTERNS = [
   /tutorial[-_]?clone/i,
   /^test[-_]/i,
   /[-_]test$/i,
+  /portfolio/i,
 ];
 
 /** Featured enrichments keep custom copy for known projects. */
