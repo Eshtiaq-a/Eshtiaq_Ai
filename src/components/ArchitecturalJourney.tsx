@@ -499,10 +499,10 @@ export function ArchitecturalJourney({
       cleanups.push(() => earth.disposeTextures());
 
       const spaceBlack = new THREE.Color(0x000000);
-      // ── Pure Deep-Black Outer Space Starfield (4,600 crisp stars + 380 crisp forward-motion speed lines!)
+      // ── Pure Deep-Black Outer Space Starfield (4,600 crisp stars + 55 subtle forward-motion streaks!)
       const starfield = createMilkyWayStarfield(THREE);
       scene.add(starfield.group);
-      const spaceStreaks = createSpaceTravelStreaks(THREE, 380);
+      const spaceStreaks = createSpaceTravelStreaks(THREE, 55);
       scene.add(spaceStreaks.lines);
 
       // Layered atmospheric clouds
@@ -904,9 +904,9 @@ export function ArchitecturalJourney({
           });
           earth.earthGroup.rotation.y = elapsed * 0.012;
           earth.cloudMesh.rotation.y = elapsed * 0.018;
-          // Continuous 3D hypersonic warp speed-streaks rushing past Starship in pure black outer space!
-          const streakOp = smoothstep(0.86, 0.92, clamped) * 0.88;
-          spaceStreaks.update(dt * 1.25, streakOp, pointer.x, pointer.y);
+          // Subtle, refined 3D forward-motion streaks gliding past Starship in pure black outer space
+          const streakOp = smoothstep(0.86, 0.92, clamped) * 0.46;
+          spaceStreaks.update(dt, streakOp, pointer.x, pointer.y);
           starfield.group.rotation.z = elapsed * 0.006;
         } else {
           spaceStreaks.update(0, 0, 0, 0);
