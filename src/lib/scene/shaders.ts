@@ -528,9 +528,9 @@ export function createMilkyWayStarfield(THREE: THREE) {
  * camera so the user viscerally feels like they are flying forward through space
  * WITH the rocket!
  */
-export function createSpaceTravelStreaks(THREE: THREE, count = 360) {
-  // Tapered 3D streak needle aligned along the Z axis (thick bright head -> fine tapered tail)
-  const geo = new THREE.CylinderGeometry(0.012, 0.055, 1.0, 5, 1, false);
+export function createSpaceTravelStreaks(THREE: THREE, count = 55) {
+  // Subtle, ultra-fine tapered 3D motion needles aligned along the Z axis
+  const geo = new THREE.CylinderGeometry(0.004, 0.016, 1.0, 4, 1, false);
   geo.rotateX(Math.PI / 2);
 
   const mat = new THREE.MeshBasicMaterial({
@@ -547,8 +547,8 @@ export function createSpaceTravelStreaks(THREE: THREE, count = 360) {
   const palette = [
     new THREE.Color(0xffffff),
     new THREE.Color(0xdcecff),
-    new THREE.Color(0x9ecaff),
-    new THREE.Color(0xfff0d4),
+    new THREE.Color(0xb8d4f5),
+    new THREE.Color(0xf5e8d0),
   ];
 
   const meta: Array<{
@@ -561,15 +561,15 @@ export function createSpaceTravelStreaks(THREE: THREE, count = 360) {
   }> = [];
 
   for (let i = 0; i < count; i++) {
-    // Tunnel around Starship & camera sightline (camera at y=104,z=-9 looking toward y=93,z=-52)
+    // Wide outer perimeter around Starship so the center & text stay clean and uncluttered
     const angle = Math.random() * Math.PI * 2;
-    const radius = 3.6 + Math.pow(Math.random(), 0.72) * 26.0;
+    const radius = 6.0 + Math.pow(Math.random(), 0.78) * 24.0;
     const x = Math.cos(angle) * radius;
     const y = 96 + Math.sin(angle) * (radius * 0.62);
     const z = -125 + Math.random() * 119;
-    const speed = 72 + Math.random() * 78;
-    const len = 4.2 + Math.random() * 10.5;
-    const thickness = 0.75 + Math.random() * 1.15;
+    const speed = 52 + Math.random() * 44;
+    const len = 2.2 + Math.random() * 3.4;
+    const thickness = 0.55 + Math.random() * 0.45;
     meta.push({ x, y, z, speed, len, thickness });
     mesh.setColorAt(i, palette[i % palette.length]);
   }
