@@ -218,13 +218,13 @@ export function buildCourtyardGarden(
   gravelPlaza.receiveShadow = true;
   group.add(gravelPlaza);
 
-  // 10 Individual sculpted dark basalt stepping stones with procedural bump detail
+  // 10 Individual sculpted natural granite stepping stones with procedural bump detail
   const stoneMat = new THREE.MeshStandardMaterial({
-    color: 0x45413a,
+    color: 0x8c8273,
     bumpMap: assets.concreteMat.bumpMap,
     bumpScale: 0.14,
-    roughness: 0.86,
-    metalness: 0.08,
+    roughness: 0.84,
+    metalness: 0.05,
   });
   for (let i = 0; i < 10; i++) {
     const z = 28.5 - i * 2.55;
