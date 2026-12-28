@@ -334,3 +334,249 @@ export function createColorGradingShader() {
     `,
   };
 }
+
+/**
+ * Real SpaceX Starship Super Heavy Methalox Raptor exhaust plume shader:
+ * Supersonic scrolling GLSL fBm plasma turbulence with violet-blue methane
+ * shock zones near the 33 Raptor nozzles transitioning into blinding white-
+ * peach-gold Mach diamonds and feathered orange exhaust edges!
+ */
+export function createRaptorPlumeMaterial(THREE: THREE) {
+  const uniforms = {
+    uTime: { value: 0 },
+    uOpacity: { value: 0 },
+  };
+  const material = new THREE.ShaderMaterial({
+    uniforms,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vNormal;
+      varying vec3 vViewDir;
+      void main() {
+        vUv = uv;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vNormal = normalize(normalMatrix * normal);
+        vViewDir = normalize(-mvPos.xyz);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform float uOpacity;
+      varying vec2 vUv;
+      varying vec3 vNormal;
+      varying vec3 vViewDir;
+
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+      float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+          mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+          u.y
+        );
+      }
+      float fbm(vec2 p) {
+        float v = 0.0;
+        float a = 0.52;
+        for (int i = 0; i < 4; i++) {
+          v += a * noise(p);
+          p *= 2.08;
+          a *= 0.5;
+        }
+        return v;
+      }
+
+      void main() {
+        // vUv.y = 1.0 at Raptor engine nozzles, 0.0 at far exhaust tip
+        float y = vUv.y;
+        float flow = fbm(vec2(vUv.x * 9.0, y * 5.5 + uTime * 16.0));
+        float fine = fbm(vec2(vUv.x * 18.0 + 3.1, y * 11.0 + uTime * 26.0));
+        float turb = flow * 0.65 + fine * 0.35;
+
+        // Supersonic Mach shock diamond bands
+        float diamonds = 0.55 + 0.45 * pow(max(0.0, sin(y * 34.0 + turb * 3.2)), 2.0);
+
+        // Soft cylindrical Fresnel core so edges feather naturally like real plasma
+        float edge = pow(abs(dot(vNormal, vViewDir)), 0.72);
+        float verticalFade = smoothstep(0.0, 0.42, y) * smoothstep(1.0, 0.92, y);
+
+        // Methalox color ramp: violet-blue at nozzles -> blinding peach-white -> warm orange tail
+        vec3 methaneViolet = vec3(0.56, 0.62, 1.0);
+        vec3 blindingCore = vec3(1.0, 0.94, 0.86);
+        vec3 peachFlame = vec3(1.0, 0.56, 0.34);
+
+        vec3 col = mix(peachFlame, blindingCore, smoothstep(0.18, 0.82, y * 0.75 + turb * 0.45));
+        col = mix(col, methaneViolet, smoothstep(0.68, 0.97, y) * (0.65 - edge * 0.35));
+        col *= (0.85 + diamonds * 0.55);
+
+        float alpha = clamp(edge * verticalFade * (0.48 + turb * 0.82) * uOpacity, 0.0, 1.0);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+  });
+  return { material, uniforms };
+}
+
+/**
+ * Real deep-space Milky Way galaxy dust band + 3,400 crisp multi-magnitude
+ * spectral stars (blue-white O/B, white A/F, warm amber G/K) matching real
+ * orbital photography!
+ */
+export function createMilkyWayStarfield(THREE: THREE) {
+  const group = new THREE.Group();
+
+  // 1. Subtle diagonal Milky Way galactic dust & star-cloud band dome
+  const mwUniforms = { uOpacity: { value: 0 } };
+  const mwMat = new THREE.ShaderMaterial({
+    uniforms: mwUniforms,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.BackSide,
+    blending: THREE.AdditiveBlending,
+    vertexShader: `
+      varying vec3 vDir;
+      void main() {
+        vDir = normalize(position);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uOpacity;
+      varying vec3 vDir;
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+      float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+          mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+          u.y
+        );
+      }
+      float fbm(vec2 p) {
+        float v = 0.0;
+        float a = 0.5;
+        for (int i = 0; i < 4; i++) {
+          v += a * noise(p);
+          p *= 2.1;
+          a *= 0.5;
+        }
+        return v;
+      }
+      void main() {
+        // Diagonal galactic plane tilted across the upper orbital sky
+        vec3 d = normalize(vDir);
+        float bandCoord = d.x * 0.62 + d.y * 0.55 - d.z * 0.35;
+        float band = exp(-bandCoord * bandCoord * 18.0);
+        vec2 uv = vec2(atan(d.z, d.x) * 2.4, d.y * 4.5);
+        float clouds = fbm(uv * 2.2);
+        float dustLane = smoothstep(0.42, 0.72, fbm(uv * 4.4 + 2.1));
+        float intensity = band * clouds * (0.45 + 0.55 * dustLane) * smoothstep(-0.05, 0.25, d.y);
+        vec3 col = mix(vec3(0.08, 0.22, 0.48), vec3(0.42, 0.65, 0.96), clouds);
+        gl_FragColor = vec4(col * intensity * 0.95, intensity * uOpacity);
+      }
+    `,
+  });
+  group.add(new THREE.Mesh(new THREE.SphereGeometry(295, 32, 20), mwMat));
+
+  // 2. 3,400 crisp pinpoint multi-magnitude stars (with realistic Milky Way clustering!)
+  const count = 3400;
+  const pos = new Float32Array(count * 3);
+  const cols = new Float32Array(count * 3);
+  const sizes = new Float32Array(count);
+  const phases = new Float32Array(count);
+  const spectral = [
+    new THREE.Color(0xcad8ff), // B blue-white
+    new THREE.Color(0xeef3ff), // A crisp white
+    new THREE.Color(0xffffff), // F pure white
+    new THREE.Color(0xfff1d6), // G warm white
+    new THREE.Color(0xffd2a1), // K golden amber
+  ];
+
+  for (let i = 0; i < count; i++) {
+    const inBand = i < count * 0.42;
+    const u = Math.random();
+    const v = Math.random();
+    let theta = u * Math.PI * 2;
+    let phi = Math.acos(1 - v * 0.85);
+    if (inBand) {
+      // Cluster densely along the diagonal Milky Way plane
+      const spread = (Math.random() - 0.5) * 0.26;
+      phi = Math.max(0.08, Math.min(Math.PI * 0.62, 0.75 + Math.sin(theta) * 0.35 + spread));
+    }
+    const r = 210 + Math.random() * 75;
+    pos[i * 3] = Math.sin(phi) * Math.cos(theta) * r;
+    pos[i * 3 + 1] = Math.cos(phi) * r + 24;
+    pos[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * r - 12;
+
+    const c = spectral[Math.floor(Math.random() * spectral.length)];
+    const mag = Math.pow(Math.random(), 2.8); // most stars faint & pinpoint, rare bright ones
+    const bright = 0.45 + mag * 0.55;
+    cols[i * 3] = c.r * bright;
+    cols[i * 3 + 1] = c.g * bright;
+    cols[i * 3 + 2] = c.b * bright;
+    sizes[i] = 0.9 + mag * 3.8;
+    phases[i] = Math.random() * Math.PI * 2;
+  }
+
+  const sGeo = new THREE.BufferGeometry();
+  sGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  sGeo.setAttribute("aColor", new THREE.BufferAttribute(cols, 3));
+  sGeo.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
+  sGeo.setAttribute("aPhase", new THREE.BufferAttribute(phases, 1));
+
+  const starUniforms = {
+    uOpacity: { value: 0 },
+    uTime: { value: 0 },
+    uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+  };
+  const sMat = new THREE.ShaderMaterial({
+    uniforms: starUniforms,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexShader: `
+      attribute vec3 aColor;
+      attribute float aSize;
+      attribute float aPhase;
+      uniform float uTime;
+      uniform float uPixelRatio;
+      varying vec3 vColor;
+      varying float vTwinkle;
+      void main() {
+        vColor = aColor;
+        vTwinkle = 0.78 + 0.22 * sin(uTime * 1.9 + aPhase);
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mvPos;
+        gl_PointSize = clamp(aSize * uPixelRatio, 1.0, 5.5);
+      }
+    `,
+    fragmentShader: `
+      uniform float uOpacity;
+      varying vec3 vColor;
+      varying float vTwinkle;
+      void main() {
+        vec2 c = gl_PointCoord - vec2(0.5);
+        float d = length(c);
+        if (d > 0.5) discard;
+        float core = exp(-d * d * 22.0);
+        gl_FragColor = vec4(vColor * (0.9 + core * 0.6), core * vTwinkle * uOpacity);
+      }
+    `,
+  });
+
+  group.add(new THREE.Points(sGeo, sMat));
+  return { group, mwUniforms, starUniforms };
+}
