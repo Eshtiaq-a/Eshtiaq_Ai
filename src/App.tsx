@@ -601,6 +601,10 @@ function App() {
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [route]);
+
   const navigateRoute = useCallback((next: AppRoute) => {
     setMenuOpen(false);
     if (window.location.pathname !== next) {
@@ -610,7 +614,7 @@ function App() {
     window.scrollTo({ top: 0, behavior: "auto" });
     logger.info("router.navigate", { context: { route: next } });
     window.setTimeout(() => {
-      mainRef.current?.focus();
+      mainRef.current?.focus({ preventScroll: true });
     }, 30);
   }, []);
 
@@ -838,7 +842,12 @@ function App() {
         </header>
 
         <main id="main-content" ref={mainRef} tabIndex={-1}>
-          <AnimatePresence mode="wait">
+          <AnimatePresence
+            mode="wait"
+            onExitComplete={() => {
+              window.scrollTo({ top: 0, behavior: "auto" });
+            }}
+          >
             {route === "/privacy" ? (
               <motion.div
                 key="privacy"
@@ -961,7 +970,6 @@ function App() {
                         value={CONTACT_EMAIL}
                         label="Copy email"
                         copiedLabel="Email copied"
-                        ariaLabel="Copy Eshtiaq Ahmad email address"
                       />
                     </motion.div>
                   </div>
@@ -1049,6 +1057,8 @@ function App() {
                     <div className="projects-search-wrap">
                       <Search size={16} className="projects-search-icon" aria-hidden="true" />
                       <input
+                        id="project-search"
+                        name="project-search"
                         type="search"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
@@ -1058,13 +1068,12 @@ function App() {
                       />
                     </div>
 
-                    <div className="projects-filter-row" role="tablist" aria-label="Filter by programming language">
+                    <div className="projects-filter-row" role="group" aria-label="Filter projects by programming language">
                       {languages.map((lang) => (
                         <button
                           key={lang}
                           type="button"
-                          role="tab"
-                          aria-selected={languageFilter === lang}
+                          aria-pressed={languageFilter === lang}
                           className="filter-pill mono"
                           data-active={languageFilter === lang}
                           onClick={() => setLanguageFilter(lang)}
@@ -1324,7 +1333,6 @@ function App() {
                         value={CONTACT_EMAIL}
                         label={CONTACT_EMAIL}
                         copiedLabel="Email copied"
-                        ariaLabel="Copy email address"
                       />
                     </div>
                   </div>
@@ -1375,7 +1383,9 @@ function App() {
                 <ArrowUpRight size={17} aria-hidden="true" />
               </a>
               <a href={X_URL} target="_blank" rel="noopener noreferrer" aria-label="X profile">
-                <span className="mono" aria-hidden="true">𝕏</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                </svg>
               </a>
             </div>
           </div>

@@ -33,7 +33,7 @@ const INPUT_NODES: PipelineNode[] = [
   {
     id: "maritime-data",
     label: "Maritime CSV / WebGL",
-    meta: "5,649 wreck records",
+    meta: "22,950+ wreck records",
     side: "input",
     lane: 1,
     icon: "maritime",
