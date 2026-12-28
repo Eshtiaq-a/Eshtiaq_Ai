@@ -1,0 +1,728 @@
+import type * as ThreeNS from "three";
+
+type THREE = typeof ThreeNS;
+
+export type TexturePool = {
+  textures: ThreeNS.Texture[];
+  track: <T extends ThreeNS.Texture>(tex: T) => T;
+  disposeAll: () => void;
+};
+
+export function createTexturePool(): TexturePool {
+  const textures: ThreeNS.Texture[] = [];
+  return {
+    textures,
+    track<T extends ThreeNS.Texture>(tex: T): T {
+      textures.push(tex);
+      return tex;
+    },
+    disposeAll() {
+      textures.forEach((t) => t.dispose());
+      textures.length = 0;
+    },
+  };
+}
+
+function seededRandom(seedInit: number) {
+  let s = seedInit >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+/** Board-formed architectural concrete albedo + bump map. */
+export function makeConcretePBR(THREE: THREE, pool: TexturePool) {
+  const size = 512;
+  const albedoCvs = document.createElement("canvas");
+  const bumpCvs = document.createElement("canvas");
+  albedoCvs.width = bumpCvs.width = size;
+  albedoCvs.height = bumpCvs.height = size;
+  const ctx = albedoCvs.getContext("2d")!;
+  const bctx = bumpCvs.getContext("2d")!;
+  const rnd = seededRandom(101);
+
+  ctx.fillStyle = "#beb9ae";
+  ctx.fillRect(0, 0, size, size);
+  bctx.fillStyle = "#808080";
+  bctx.fillRect(0, 0, size, size);
+
+  // Subtle mineral mottling
+  for (let i = 0; i < 2400; i++) {
+    const x = rnd() * size;
+    const y = rnd() * size;
+    const r = 1 + rnd() * 5;
+    const v = Math.floor(170 + (rnd() - 0.5) * 44);
+    ctx.fillStyle = `rgba(${v},${v - 4},${v - 11},0.16)`;
+    ctx.fillRect(x, y, r, r);
+    bctx.fillStyle = `rgba(${v},${v},${v},0.22)`;
+    bctx.fillRect(x, y, r, r);
+  }
+
+  // Horizontal formwork seams + tie-rod holes
+  const rows = 8;
+  const rowH = size / rows;
+  for (let r = 0; r < rows; r++) {
+    const y = r * rowH;
+    ctx.fillStyle = "rgba(65,62,56,0.34)";
+    ctx.fillRect(0, y, size, 2);
+    bctx.fillStyle = "#282828";
+    bctx.fillRect(0, y, size, 3);
+
+    for (let c = 0; c < 4; c++) {
+      const cx = (c + 0.5) * (size / 4);
+      const cy = y + rowH * 0.5;
+      ctx.fillStyle = "rgba(70,66,58,0.45)";
+      ctx.beginPath();
+      ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+      ctx.fill();
+      bctx.fillStyle = "#1a1a1a";
+      bctx.beginPath();
+      bctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+      bctx.fill();
+    }
+  }
+
+  const map = pool.track(new THREE.CanvasTexture(albedoCvs));
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.anisotropy = 4;
+
+  const bumpMap = pool.track(new THREE.CanvasTexture(bumpCvs));
+  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.anisotropy = 4;
+
+  return { map, bumpMap };
+}
+
+/** Rich olive-sage Kyoto moss/grass lawn albedo + bump map. */
+export function makeGrassPBR(THREE: THREE, pool: TexturePool) {
+  const size = 512;
+  const c = document.createElement("canvas");
+  const b = document.createElement("canvas");
+  c.width = b.width = size;
+  c.height = b.height = size;
+  const ctx = c.getContext("2d")!;
+  const bctx = b.getContext("2d")!;
+  const rnd = seededRandom(202);
+
+  ctx.fillStyle = "#5f6e3f";
+  ctx.fillRect(0, 0, size, size);
+  bctx.fillStyle = "#767676";
+  bctx.fillRect(0, 0, size, size);
+
+  // Soft sunlit moss patches
+  for (let i = 0; i < 65; i++) {
+    const x = rnd() * size;
+    const y = rnd() * size;
+    const rad = 24 + rnd() * 68;
+    const g = ctx.createRadialGradient(x, y, 2, x, y, rad);
+    g.addColorStop(0, rnd() > 0.5 ? "rgba(128,144,68,0.28)" : "rgba(62,76,42,0.32)");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, rad, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Fine grass blades
+  for (let i = 0; i < 9500; i++) {
+    const x = rnd() * size;
+    const y = rnd() * size;
+    const len = 3 + rnd() * 6;
+    const ang = -Math.PI / 2 + (rnd() - 0.5) * 0.9;
+    const shade = rnd();
+    ctx.strokeStyle =
+      shade < 0.35 ? "#495730" : shade < 0.72 ? "#738348" : "#96a35b";
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+    ctx.stroke();
+
+    const bv = Math.floor(110 + shade * 110);
+    bctx.strokeStyle = `rgb(${bv},${bv},${bv})`;
+    bctx.beginPath();
+    bctx.moveTo(x, y);
+    bctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+    bctx.stroke();
+  }
+
+  const map = pool.track(new THREE.CanvasTexture(c));
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(16, 16);
+  map.anisotropy = 4;
+
+  const bumpMap = pool.track(new THREE.CanvasTexture(b));
+  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(16, 16);
+
+  return { map, bumpMap };
+}
+
+/** Raked pale courtyard gravel albedo + bump map (Seijaku path aesthetic). */
+export function makeGravelPBR(THREE: THREE, pool: TexturePool) {
+  const size = 512;
+  const c = document.createElement("canvas");
+  const b = document.createElement("canvas");
+  c.width = b.width = size;
+  c.height = b.height = size;
+  const ctx = c.getContext("2d")!;
+  const bctx = b.getContext("2d")!;
+  const rnd = seededRandom(303);
+
+  ctx.fillStyle = "#d8d4cb";
+  ctx.fillRect(0, 0, size, size);
+  bctx.fillStyle = "#808080";
+  bctx.fillRect(0, 0, size, size);
+
+  // Subtle longitudinal Zen rake grooves
+  for (let x = 0; x < size; x += 12) {
+    ctx.fillStyle = "rgba(120,114,104,0.12)";
+    ctx.fillRect(x, 0, 3, size);
+    bctx.fillStyle = "#5a5a5a";
+    bctx.fillRect(x, 0, 4, size);
+    bctx.fillStyle = "#b0b0b0";
+    bctx.fillRect(x + 5, 0, 4, size);
+  }
+
+  // Fine stone pebbles
+  for (let i = 0; i < 6500; i++) {
+    const x = rnd() * size;
+    const y = rnd() * size;
+    const r = 1 + rnd() * 2.2;
+    const v = Math.floor(175 + (rnd() - 0.5) * 65);
+    ctx.fillStyle = `rgb(${v},${v - 3},${v - 9})`;
+    ctx.fillRect(x, y, r, r);
+    bctx.fillStyle = `rgb(${v},${v},${v})`;
+    bctx.fillRect(x, y, r, r);
+  }
+
+  const map = pool.track(new THREE.CanvasTexture(c));
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(3, 14);
+  map.anisotropy = 4;
+
+  const bumpMap = pool.track(new THREE.CanvasTexture(b));
+  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(3, 14);
+
+  return { map, bumpMap };
+}
+
+/** Furrowed dark botanical bark albedo + bump map. */
+export function makeBarkPBR(THREE: THREE, pool: TexturePool) {
+  const size = 256;
+  const c = document.createElement("canvas");
+  const b = document.createElement("canvas");
+  c.width = b.width = size;
+  c.height = b.height = size;
+  const ctx = c.getContext("2d")!;
+  const bctx = b.getContext("2d")!;
+  const rnd = seededRandom(404);
+
+  ctx.fillStyle = "#3b3028";
+  ctx.fillRect(0, 0, size, size);
+  bctx.fillStyle = "#7a7a7a";
+  bctx.fillRect(0, 0, size, size);
+
+  for (let i = 0; i < 420; i++) {
+    const x = rnd() * size;
+    const y = rnd() * size;
+    const h = 18 + rnd() * 64;
+    const w = 1.5 + rnd() * 3.5;
+    const dark = rnd() > 0.45;
+    ctx.fillStyle = dark ? "rgba(26,20,16,0.55)" : "rgba(88,74,60,0.4)";
+    ctx.fillRect(x, y, w, h);
+    bctx.fillStyle = dark ? "#2a2a2a" : "#c8c8c8";
+    bctx.fillRect(x, y, w, h);
+  }
+
+  const map = pool.track(new THREE.CanvasTexture(c));
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  const bumpMap = pool.track(new THREE.CanvasTexture(b));
+  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+  return { map, bumpMap };
+}
+
+/** Warm walnut architectural woodgrain albedo + bump map. */
+export function makeWoodPBR(THREE: THREE, pool: TexturePool) {
+  const size = 512;
+  const c = document.createElement("canvas");
+  const b = document.createElement("canvas");
+  c.width = b.width = size;
+  c.height = b.height = size;
+  const ctx = c.getContext("2d")!;
+  const bctx = b.getContext("2d")!;
+  const rnd = seededRandom(505);
+
+  ctx.fillStyle = "#4d3624";
+  ctx.fillRect(0, 0, size, size);
+  bctx.fillStyle = "#808080";
+  bctx.fillRect(0, 0, size, size);
+
+  for (let y = 0; y < size; y += 2) {
+    const wave = Math.sin(y * 0.045) * 14 + (rnd() - 0.5) * 10;
+    const r = Math.min(255, Math.max(0, 78 + wave));
+    const g = Math.min(255, Math.max(0, 54 + wave * 0.72));
+    const bl = Math.min(255, Math.max(0, 36 + wave * 0.5));
+    ctx.fillStyle = `rgb(${r | 0},${g | 0},${bl | 0})`;
+    ctx.fillRect(0, y, size, 2);
+
+    const bv = Math.min(255, Math.max(0, 128 + wave * 2.2)) | 0;
+    bctx.fillStyle = `rgb(${bv},${bv},${bv})`;
+    bctx.fillRect(0, y, size, 2);
+  }
+
+  const map = pool.track(new THREE.CanvasTexture(c));
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.anisotropy = 4;
+  const bumpMap = pool.track(new THREE.CanvasTexture(b));
+  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+  return { map, bumpMap };
+}
+
+/**
+ * High-resolution alpha-cutout botanical leaf sprig sprite.
+ * Painted with real branching twigs + 28 layered serrated leaves/blossoms so
+ * InstancedMesh canopies read as dense, realistic sunlit foliage rather than spheres.
+ */
+export function makeLeafSprigTexture(
+  THREE: THREE,
+  pool: TexturePool,
+  kind: "olive" | "sakura",
+) {
+  const size = 512;
+  const cvs = document.createElement("canvas");
+  cvs.width = cvs.height = size;
+  const ctx = cvs.getContext("2d")!;
+  const rnd = seededRandom(kind === "olive" ? 707 : 808);
+
+  // Delicate dark twigs radiating from bottom-center
+  ctx.strokeStyle = "#352a22";
+  ctx.lineCap = "round";
+  const branches: Array<[number, number, number, number, number]> = [
+    [256, 468, 256, 130, 8],
+    [256, 360, 135, 225, 5],
+    [256, 330, 385, 200, 5],
+    [256, 250, 165, 135, 4],
+    [256, 240, 355, 120, 4],
+  ];
+  branches.forEach(([x1, y1, x2, y2, lw]) => {
+    ctx.lineWidth = lw;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.quadraticCurveTo((x1 + x2) * 0.5 + (rnd() - 0.5) * 24, (y1 + y2) * 0.5, x2, y2);
+    ctx.stroke();
+  });
+
+  const olivePalette = ["#2b3d1e", "#3a4f25", "#4f662d", "#667d37", "#7f9442", "#9cad52"];
+  const sakuraPalette = ["#cf7c93", "#df96ab", "#ebb1c2", "#f6ccd8", "#fff0f4", "#c56b84"];
+  const palette = kind === "olive" ? olivePalette : sakuraPalette;
+
+  // Draw 46 individual overlapping botanical leaves/petals along the twigs
+  for (let i = 0; i < 46; i++) {
+    const b = branches[i % branches.length];
+    const t = 0.22 + rnd() * 0.78;
+    const cx = b[0] + (b[2] - b[0]) * t + (rnd() - 0.5) * 96;
+    const cy = b[1] + (b[3] - b[1]) * t + (rnd() - 0.5) * 84;
+    const ang = rnd() * Math.PI * 2;
+    const len = kind === "olive" ? 36 + rnd() * 34 : 26 + rnd() * 24;
+    const wid = kind === "olive" ? len * 0.42 : len * 0.68;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(ang);
+    ctx.fillStyle = palette[Math.floor(rnd() * palette.length)];
+
+    ctx.beginPath();
+    ctx.moveTo(-len * 0.5, 0);
+    ctx.quadraticCurveTo(0, -wid, len * 0.5, 0);
+    ctx.quadraticCurveTo(0, wid, -len * 0.5, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle sunlit midrib vein
+    ctx.strokeStyle =
+      kind === "olive" ? "rgba(195,212,118,0.34)" : "rgba(255,248,250,0.45)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-len * 0.44, 0);
+    ctx.lineTo(len * 0.42, 0);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  const tex = pool.track(new THREE.CanvasTexture(cvs));
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/** Architectural glass curtain-wall albedo + warm night-office emissive map. */
+export function makeGlassFacadeTextures(
+  THREE: THREE,
+  pool: TexturePool,
+  cols: number,
+  rows: number,
+) {
+  const cw = 32;
+  const ch = 40;
+  const w = cols * cw;
+  const h = rows * ch;
+  const c = document.createElement("canvas");
+  const e = document.createElement("canvas");
+  c.width = e.width = w;
+  c.height = e.height = h;
+  const ctx = c.getContext("2d")!;
+  const ectx = e.getContext("2d")!;
+  const rnd = seededRandom(909);
+
+  // Dark anodized aluminum mullions
+  ctx.fillStyle = "#1d242b";
+  ctx.fillRect(0, 0, w, h);
+  ectx.fillStyle = "#000000";
+  ectx.fillRect(0, 0, w, h);
+
+  for (let row = 0; row < rows; row++) {
+    const floorLitBias = 0.25 + rnd() * 0.45;
+    for (let col = 0; col < cols; col++) {
+      const px = col * cw + 3;
+      const py = row * ch + 4;
+      const pw = cw - 6;
+      const ph = ch - 8;
+
+      // Sky-reflective glass pane gradient
+      const g = ctx.createLinearGradient(px, py, px, py + ph);
+      g.addColorStop(0, "#3a4d5c");
+      g.addColorStop(0.55, "#24323d");
+      g.addColorStop(1, "#18222a");
+      ctx.fillStyle = g;
+      ctx.fillRect(px, py, pw, ph);
+
+      // Horizontal spandrel louver line
+      ctx.fillStyle = "rgba(18,22,26,0.55)";
+      ctx.fillRect(px, py + ph * 0.72, pw, 3);
+
+      // Warm lit interior offices (illuminated smoothly as dusk/night falls)
+      if (rnd() < floorLitBias) {
+        const tone = rnd();
+        const eg = ectx.createLinearGradient(px, py, px, py + ph);
+        if (tone < 0.62) {
+          eg.addColorStop(0, "#ffe4b5");
+          eg.addColorStop(1, "#c98b49");
+        } else if (tone < 0.85) {
+          eg.addColorStop(0, "#d7eef5");
+          eg.addColorStop(1, "#6c9cad");
+        } else {
+          eg.addColorStop(0, "#b8ffbe");
+          eg.addColorStop(1, "#3ba360");
+        }
+        ectx.fillStyle = eg;
+        ectx.fillRect(px + 1, py + 1, pw - 2, ph * 0.68);
+      }
+    }
+  }
+
+  const map = pool.track(new THREE.CanvasTexture(c));
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+
+  const emissiveMap = pool.track(new THREE.CanvasTexture(e));
+  emissiveMap.colorSpace = THREE.SRGBColorSpace;
+  emissiveMap.anisotropy = 4;
+
+  return { map, emissiveMap };
+}
+
+/** Multi-puff soft volumetric cloud sprite texture. */
+export function makeCloudPuffTexture(THREE: THREE, pool: TexturePool) {
+  const cvs = document.createElement("canvas");
+  cvs.width = 512;
+  cvs.height = 256;
+  const ctx = cvs.getContext("2d")!;
+  const puffs = [
+    [135, 152, 102],
+    [220, 122, 126],
+    [308, 128, 118],
+    [382, 154, 96],
+    [195, 168, 92],
+    [282, 165, 96],
+  ];
+  puffs.forEach(([x, y, r]) => {
+    const g = ctx.createRadialGradient(x, y, r * 0.1, x, y, r);
+    g.addColorStop(0, "rgba(255, 245, 232, 0.78)");
+    g.addColorStop(0.5, "rgba(246, 212, 192, 0.36)");
+    g.addColorStop(1, "rgba(246, 212, 192, 0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  const tex = pool.track(new THREE.CanvasTexture(cvs));
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** Golden-hour radial sunburst & subtle light rays (inspired by Seijaku). */
+export function makeSunFlareTexture(THREE: THREE, pool: TexturePool) {
+  const size = 512;
+  const cvs = document.createElement("canvas");
+  cvs.width = cvs.height = size;
+  const ctx = cvs.getContext("2d")!;
+  const cx = size / 2;
+  const cy = size / 2;
+
+  const core = ctx.createRadialGradient(cx, cy, 4, cx, cy, size * 0.48);
+  core.addColorStop(0, "rgba(255, 252, 236, 1)");
+  core.addColorStop(0.16, "rgba(255, 234, 185, 0.72)");
+  core.addColorStop(0.42, "rgba(255, 184, 112, 0.24)");
+  core.addColorStop(1, "rgba(255, 160, 90, 0)");
+  ctx.fillStyle = core;
+  ctx.fillRect(0, 0, size, size);
+
+  // Delicate radial god-rays
+  ctx.save();
+  ctx.translate(cx, cy);
+  for (let i = 0; i < 14; i++) {
+    ctx.rotate((Math.PI * 2) / 14);
+    const rg = ctx.createLinearGradient(0, 0, size * 0.48, 0);
+    rg.addColorStop(0, "rgba(255,244,214,0.34)");
+    rg.addColorStop(1, "rgba(255,244,214,0)");
+    ctx.fillStyle = rg;
+    ctx.beginPath();
+    ctx.moveTo(0, -4);
+    ctx.lineTo(size * 0.48, -14);
+    ctx.lineTo(size * 0.48, 14);
+    ctx.lineTo(0, 4);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  const tex = pool.track(new THREE.CanvasTexture(cvs));
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export type MonitorScreenKind = "welcome" | "wreck" | "clear" | "grok" | "stash";
+
+/** Ultra-crisp 1280x720 desktop monitor display texture for Eshtiaq's studio room. */
+export function makeMonitorScreenTexture(
+  THREE: THREE,
+  pool: TexturePool,
+  kind: MonitorScreenKind,
+) {
+  const w = 1280;
+  const h = 720;
+  const cvs = document.createElement("canvas");
+  cvs.width = w;
+  cvs.height = h;
+  const ctx = cvs.getContext("2d")!;
+
+  // Dark studio OS wallpaper base
+  const bg = ctx.createLinearGradient(0, 0, w, h);
+  bg.addColorStop(0, "#0b1014");
+  bg.addColorStop(1, "#131c24");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle top menu bar
+  ctx.fillStyle = "rgba(255,255,255,0.06)";
+  ctx.fillRect(0, 0, w, 38);
+  ctx.fillStyle = "#fffce1";
+  ctx.font = "600 16px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText("EshtiaqOS · AI Engineering Studio", 24, 25);
+  ctx.fillStyle = "#0ae448";
+  ctx.font = "500 15px monospace";
+  ctx.fillText("● LIVE GITHUB SYNC · DHAKA", w - 280, 25);
+
+  // Inner workspace window frame
+  const wx = 44;
+  const wy = 62;
+  const ww = w - 88;
+  const wh = h - 104;
+  ctx.fillStyle = "#10161b";
+  ctx.strokeStyle = "rgba(255,252,225,0.16)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(wx, wy, ww, wh, 14);
+  ctx.fill();
+  ctx.stroke();
+
+  // Window traffic dots
+  ["#ff5f56", "#ffbd2e", "#27c93f"].forEach((col, i) => {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(wx + 24 + i * 20, wy + 22, 6, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  if (kind === "welcome") {
+    ctx.fillStyle = "#0ae448";
+    ctx.font = "600 20px monospace";
+    ctx.fillText("~/eshtiaq_ahmad.py — READY", wx + 44, wy + 98);
+    ctx.fillStyle = "#fffce1";
+    ctx.font = "600 58px Georgia, serif";
+    ctx.fillText("Everything in this studio", wx + 44, wy + 188);
+    ctx.fillStyle = "#f2a272";
+    ctx.font = "italic 58px Georgia, serif";
+    ctx.fillText("was built to ship.", wx + 44, wy + 256);
+
+    const lines = [
+      'developer = {',
+      '  "name": "Eshtiaq Ahmad",',
+      '  "role": "Software Engineering Student @ DIU",',
+      '  "focus": ["AI", "3D WebGL", "Agent Systems"],',
+      '  "achievements": "AI Builders Congress Top 450 / 1,111"',
+      '}',
+    ];
+    ctx.font = "500 24px monospace";
+    lines.forEach((line, idx) => {
+      ctx.fillStyle = idx === 0 || idx === 5 ? "#abff84" : "#cfd6d1";
+      ctx.fillText(line, wx + 48, wy + 344 + idx * 38);
+    });
+  } else if (kind === "wreck") {
+    const g = ctx.createRadialGradient(wx + 760, wy + 310, 20, wx + 760, wy + 310, 290);
+    g.addColorStop(0, "rgba(0,186,226,0.28)");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(wx, wy, ww, wh);
+
+    // 3D wireframe globe illustration
+    ctx.strokeStyle = "rgba(0,186,226,0.34)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(wx + 790, wy + 310, 210, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let i = -3; i <= 3; i++) {
+      ctx.beginPath();
+      ctx.ellipse(wx + 790, wy + 310, 210, Math.max(18, Math.abs(i) * 56), 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(wx + 790, wy + 310, Math.max(24, Math.abs(i) * 62), 210, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    [
+      [730, 250], [840, 220], [885, 340], [760, 385], [810, 305], [705, 325],
+    ].forEach(([px, py]) => {
+      ctx.fillStyle = "#ffcb6b";
+      ctx.beginPath();
+      ctx.arc(wx + px, wy + py, 6, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    ctx.fillStyle = "#7ee3f7";
+    ctx.font = "600 18px monospace";
+    ctx.fillText("01 / 04 · THREE.JS · PYTHON · GEOSPATIAL", wx + 44, wy + 104);
+    ctx.fillStyle = "#fffce1";
+    ctx.font = "600 72px Georgia, serif";
+    ctx.fillText("Wreckship", wx + 44, wy + 190);
+    ctx.fillStyle = "#bbbaa6";
+    ctx.font = "400 24px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.fillText("Interactive 3D Maritime Disaster Globe", wx + 44, wy + 242);
+    ctx.fillStyle = "#0ae448";
+    ctx.font = "700 44px monospace";
+    ctx.fillText("22,950+ wrecks", wx + 44, wy + 356);
+    ctx.fillStyle = "#7ee3f7";
+    ctx.font = "500 22px monospace";
+    ctx.fillText("live @ wreckship.me", wx + 44, wy + 520);
+  } else if (kind === "clear") {
+    ctx.fillStyle = "#abff84";
+    ctx.font = "600 18px monospace";
+    ctx.fillText("02 / 04 · NEXT.JS 16 · NVIDIA NIM · GEMINI · SUPABASE", wx + 44, wy + 104);
+    ctx.fillStyle = "#fffce1";
+    ctx.font = "600 72px Georgia, serif";
+    ctx.fillText("Clear-Cart", wx + 44, wy + 190);
+    ctx.fillStyle = "#bbbaa6";
+    ctx.font = "400 24px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.fillText("AI Surplus Food & Market Platform for Bangladesh", wx + 44, wy + 242);
+
+    // Multi-provider pipeline nodes
+    const nodes = ["NVIDIA NIM", "→", "Gemini", "→", "Local Safe Fallback"];
+    let nx = wx + 44;
+    ctx.font = "600 22px monospace";
+    nodes.forEach((label) => {
+      if (label === "→") {
+        ctx.fillStyle = "#0ae448";
+        ctx.fillText(label, nx, wy + 352);
+        nx += 38;
+      } else {
+        const bw = ctx.measureText(label).width + 44;
+        ctx.fillStyle = "rgba(10, 228, 72, 0.14)";
+        ctx.strokeStyle = "#0ae448";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(nx, wy + 316, bw, 56, 28);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#fffce1";
+        ctx.fillText(label, nx + 22, wy + 352);
+        nx += bw + 18;
+      }
+    });
+    ctx.fillStyle = "#abff84";
+    ctx.font = "500 22px monospace";
+    ctx.fillText("Supabase Row-Level Security · live @ clearcart.live", wx + 44, wy + 520);
+  } else if (kind === "grok") {
+    ctx.strokeStyle = "rgba(255,135,9,0.16)";
+    ctx.lineWidth = 1;
+    for (let gx = wx; gx < wx + ww; gx += 48) {
+      ctx.beginPath();
+      ctx.moveTo(gx, wy + 46);
+      ctx.lineTo(gx, wy + wh);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#ffb366";
+    ctx.font = "600 18px monospace";
+    ctx.fillText("03 / 04 · AGENT SYSTEMS · ED25519 · STRIPE MPP", wx + 44, wy + 104);
+    ctx.fillStyle = "#fffce1";
+    ctx.font = "600 72px Georgia, serif";
+    ctx.fillText("grok-bot", wx + 44, wy + 190);
+    ctx.fillStyle = "#bbbaa6";
+    ctx.font = "400 24px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.fillText("Verifiable Sandboxed Agent Marketplace in CreateOS", wx + 44, wy + 242);
+
+    ctx.fillStyle = "rgba(255,135,9,0.14)";
+    ctx.strokeStyle = "#ff8709";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(wx + 44, wy + 296, 680, 168, 12);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#fffce1";
+    ctx.font = "500 22px monospace";
+    ctx.fillText("✓ Ed25519 JWS OfferManifest verified", wx + 72, wy + 348);
+    ctx.fillText("✓ HTTP 402 Stripe MPP payment rail", wx + 72, wy + 392);
+    ctx.fillText("✓ Locked-egress Python E2E suite", wx + 72, wy + 436);
+  } else {
+    ctx.fillStyle = "#f2c98c";
+    ctx.font = "600 18px monospace";
+    ctx.fillText("04 / 04 · REACT · TYPESCRIPT · MULTI-CURRENCY", wx + 44, wy + 104);
+    ctx.fillStyle = "#fffce1";
+    ctx.font = "600 72px Georgia, serif";
+    ctx.fillText("Stash Saver", wx + 44, wy + 190);
+    ctx.fillStyle = "#bbbaa6";
+    ctx.font = "400 24px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.fillText("72% Monthly Savings Goal · BDT · USD · INR · SAR", wx + 44, wy + 242);
+
+    const bars = [0.28, 0.46, 0.38, 0.68, 0.54, 0.84, 0.72];
+    bars.forEach((b, i) => {
+      const bx = wx + 54 + i * 144;
+      const bh = b * 220;
+      ctx.fillStyle = i === bars.length - 1 ? "#0ae448" : "#2f3d36";
+      ctx.beginPath();
+      ctx.roundRect(bx, wy + 530 - bh, 96, bh, 12);
+      ctx.fill();
+    });
+  }
+
+  const tex = pool.track(new THREE.CanvasTexture(cvs));
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
