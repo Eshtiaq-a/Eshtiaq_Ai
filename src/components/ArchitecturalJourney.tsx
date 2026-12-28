@@ -2,118 +2,77 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUpRight, ExternalLink, Github, Pause, Play } from "lucide-react";
 import type { PortfolioProject } from "../lib/portfolio";
 import {
+  createMonitorCarouselRenderer,
   createTexturePool,
   makeBarkPBR,
   makeCloudPuffTexture,
   makeConcretePBR,
+  makeFalconFuselageTexture,
   makeGlassFacadeTextures,
   makeGrassPBR,
   makeGravelPBR,
   makeLeafSprigTexture,
-  makeMonitorScreenTexture,
+  makeReadmeRoomTextures,
+  makeSatelliteEarthTextures,
   makeSunFlareTexture,
   makeWoodPBR,
-  type MonitorScreenKind,
+  type CarouselSlide,
 } from "../lib/scene/textures";
 import {
   buildBotanicalTree,
   buildCourtyardGarden,
   buildLaunchRocket,
   buildModernTower,
+  buildRealisticEarth,
   buildStudioRoomWithMonitor,
   type SceneAssets,
 } from "../lib/scene/builders";
 
-type ChapterProject = {
-  id: string;
-  indexLabel: string;
-  category: string;
-  title: string;
-  tagline: string;
-  year: string;
-  metrics: Array<{ value: string; label: string }>;
-  summary: string;
-  stack: string;
-  liveUrl?: string;
-  sourceUrl: string;
-  screenKind: MonitorScreenKind;
-};
+const ACCENT_CYCLE = ["#00bae2", "#0ae448", "#ff8709", "#c9a87a", "#9d95ff"];
 
-const FEATURED_PROJECTS: ChapterProject[] = [
+const FALLBACK_SLIDES: CarouselSlide[] = [
   {
     id: "wreckship",
-    indexLabel: "01 / 04",
-    category: "3D Web · Geospatial",
     title: "Wreckship",
-    tagline: "3D Maritime Disaster Globe",
-    year: "2026",
-    metrics: [
-      { value: "22,950+", label: "wreck records" },
-      { value: "WebGL", label: "Three.js globe" },
-      { value: "Live", label: "wreckship.me" },
-    ],
-    summary:
-      "Interactive 3D globe mapping tens of thousands of documented shipwrecks with spatial filtering, historical metadata, and smooth WebGL camera navigation.",
-    stack: "Three.js · Python · Geospatial Data",
-    liveUrl: "https://wreckship.me",
+    tag: "THREE.JS · PYTHON · GEOSPATIAL",
+    description:
+      "Interactive 3D WebGL globe mapping 22,950+ documented shipwrecks with category, year, and coordinate filters.",
+    accent: "#00bae2",
+    liveUrl: "https://www.wreckship.me/",
     sourceUrl: "https://github.com/Eshtiaq-a",
-    screenKind: "wreck",
+    metric: "22,950+ wrecks · wreckship.me",
   },
   {
     id: "clear-cart",
-    indexLabel: "02 / 04",
-    category: "AI · Full-Stack",
     title: "Clear-Cart",
-    tagline: "AI Surplus Food & Market Platform",
-    year: "2026",
-    metrics: [
-      { value: "3-tier", label: "AI fallback chain" },
-      { value: "RLS", label: "Supabase security" },
-      { value: "Live", label: "clearcart.live" },
-    ],
-    summary:
-      "Built for Bangladesh's surplus market with multi-provider inference routing through NVIDIA NIM, Gemini, and a safe local fallback pipeline.",
-    stack: "Next.js 16 · NVIDIA NIM · Gemini · Supabase",
-    liveUrl: "https://clearcart.live",
+    tag: "NEXT.JS 16 · NVIDIA NIM · GEMINI · SUPABASE",
+    description:
+      "AI-assisted surplus marketplace in Bangladesh powered by NVIDIA NIM, Gemini, and deterministic local fallback.",
+    accent: "#0ae448",
+    liveUrl: "https://www.clearcart.live/",
     sourceUrl: "https://github.com/Eshtiaq-a",
-    screenKind: "clear",
+    metric: "3-tier AI pipeline · clearcart.live",
   },
   {
     id: "grok-bot",
-    indexLabel: "03 / 04",
-    category: "Agent Systems · Security",
     title: "grok-bot",
-    tagline: "Verifiable Agent Marketplace",
-    year: "2026",
-    metrics: [
-      { value: "Ed25519", label: "JWS manifests" },
-      { value: "HTTP 402", label: "Stripe MPP" },
-      { value: "E2E", label: "Python verified" },
-    ],
-    summary:
-      "Sandboxed agent workflow inside CreateOS with locked egress, cryptographic Ed25519 OfferManifest verification, and machine-to-machine payment rails.",
-    stack: "Python · Ed25519 JWS · CreateOS · Stripe MPP",
+    tag: "TYPESCRIPT · CREATEOS · STRIPE MPP",
+    description:
+      "Verifiable pay-per-call AI agent marketplace with Ed25519 JWS OfferManifests and HTTP 402 Stripe MPP.",
+    accent: "#ff8709",
     sourceUrl: "https://github.com/Eshtiaq-a",
-    screenKind: "grok",
+    metric: "Ed25519 JWS · HTTP 402",
   },
   {
     id: "stash-saver",
-    indexLabel: "04 / 04",
-    category: "Web App · Product",
     title: "Stash Saver",
-    tagline: "Multi-Currency Savings Planner",
-    year: "2026",
-    metrics: [
-      { value: "4", label: "currencies" },
-      { value: "Goals", label: "monthly tracking" },
-      { value: "Live", label: "Vercel deploy" },
-    ],
-    summary:
-      "Lightweight savings tracker supporting BDT, USD, INR, and SAR with visual progress curves designed for everyday student budgeting.",
-    stack: "React · TypeScript · Vercel",
-    liveUrl: "https://stash-saver.vercel.app",
+    tag: "NEXT.JS 16 · TYPESCRIPT · SUPABASE",
+    description:
+      "Multi-currency student money manager tracking daily limits and monthly savings across BDT, USD, INR, and SAR.",
+    accent: "#c9a87a",
+    liveUrl: "https://stash-saver.vercel.app/",
     sourceUrl: "https://github.com/Eshtiaq-a",
-    screenKind: "stash",
+    metric: "72% goal · 4 currencies",
   },
 ];
 
@@ -121,11 +80,11 @@ const CHAPTER_MARKERS = [
   { id: "01", label: "Arrival", t: 0.0 },
   { id: "02", label: "Twilight", t: 0.16 },
   { id: "03", label: "Floor 08", t: 0.30 },
-  { id: "04", label: "Studio", t: 0.40 },
-  { id: "05", label: "Projects", t: 0.52 },
+  { id: "04", label: "Workspace", t: 0.40 },
+  { id: "05", label: "Monitor", t: 0.54 },
   { id: "06", label: "Launchpad", t: 0.78 },
   { id: "07", label: "Liftoff", t: 0.87 },
-  { id: "08", label: "Space", t: 0.96 },
+  { id: "08", label: "Take off", t: 0.96 },
 ];
 
 function smoothstep(edge0: number, edge1: number, x: number) {
@@ -161,14 +120,14 @@ export type ArchitecturalJourneyProps = {
 
 /**
  * High-detail continuous 3D architectural world:
- *   01 Golden daylight garden courtyard (instanced botanical leaves, real soft shadows, stepping stones)
- *   02 Dusk twilight walk (bollard lights & stone lantern warm up)
- *   03 Night climb up modern glass tower → straight into Floor 08 Studio Room
- *   04 Inside Eshtiaq's walnut & concrete studio (desk lamp, keyboard, ultrawide monitor)
- *   05 Monitor exhibition (live 3D monitor switches between 4 flagship projects + cream museum placards)
- *   06 Rooftop launchpad reveal (multi-stage orbital rocket under full moon & stars)
- *   07 Ignition & liftoff through golden sunrise clouds
- *   08 Breaking into deep star-filled space above curved Earth horizon!
+ *   01 Golden-hour courtyard garden (instanced botanical leaves, soft shadows, stepping stones)
+ *   02 Twilight approach → Floor 08 glass bay
+ *   03-04 Inside Eshtiaq's signature GitHub README.md workspace room (navy striped wallpaper,
+ *         ESHTIAQ AHMAD plaque, laptop, brass lamp, shelves, sleeping orange cat)
+ *   05 Interactive left-to-right project carousel on the 3D monitor (click monitor to open!)
+ *   06 Rooftop launchpad → SpaceX Falcon 9 9-engine booster
+ *   07-08 Continuous rocket flight above realistic satellite Earth horizon with cursor banking
+ *         ("Let's take off") until user scrolls past or back.
  */
 export function ArchitecturalJourney({
   liveProjects,
@@ -181,23 +140,31 @@ export function ArchitecturalJourney({
   const [paused, setPaused] = useState(false);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
+  const [monitorHovered, setMonitorHovered] = useState(false);
   const pausedRef = useRef(false);
+  const monitorHoveredRef = useRef(false);
 
-  const featuredProjects = useMemo<ChapterProject[]>(() => {
-    return FEATURED_PROJECTS.map((item) => {
-      const match = liveProjects.find(
-        (p) =>
-          p.name.toLowerCase().includes(item.id.split("-")[0]) ||
-          p.title.toLowerCase().includes(item.title.toLowerCase()),
-      );
-      if (!match) return item;
-      return {
-        ...item,
-        liveUrl: match.liveUrl || item.liveUrl,
-        sourceUrl: match.sourceUrl || item.sourceUrl,
-      };
-    });
+  // Build carousel slides dynamically from live synced GitHub projects (self-portfolio already excluded!)
+  const slides = useMemo<CarouselSlide[]>(() => {
+    if (!liveProjects.length) return FALLBACK_SLIDES;
+    return liveProjects.map((p, idx) => ({
+      id: p.id,
+      title: p.title.split("—")[0].trim(),
+      tag: p.tag || (p.language ? `${p.language.toUpperCase()} · OPEN SOURCE` : "SOFTWARE"),
+      description: p.description,
+      accent: ACCENT_CYCLE[idx % ACCENT_CYCLE.length],
+      liveUrl: p.liveUrl || undefined,
+      sourceUrl: p.sourceUrl,
+      metric:
+        p.details?.[0]?.slice(0, 44) ||
+        `${p.language || "Code"} · ★ ${p.stars ?? 0} on GitHub`,
+    }));
   }, [liveProjects]);
+
+  const slidesRef = useRef<CarouselSlide[]>(slides);
+  useEffect(() => {
+    slidesRef.current = slides;
+  }, [slides]);
 
   useEffect(() => {
     pausedRef.current = paused;
@@ -240,7 +207,14 @@ export function ArchitecturalJourney({
     window.scrollTo({ top: topDoc + total * t, behavior: "smooth" });
   };
 
-  // Three.js high-detail scene
+  // Active monitor slide index (smooth left-to-right across 0.45..0.74)
+  const slideFloat =
+    Math.max(0, Math.min(1, (progress - 0.45) / 0.29)) * Math.max(0, slides.length - 1);
+  const activeSlideIdx = Math.max(0, Math.min(slides.length - 1, Math.round(slideFloat)));
+  const activeSlide = slides[activeSlideIdx] ?? slides[0];
+  const inMonitorWindow = progress >= 0.445 && progress <= 0.745;
+
+  // Three.js scene
   useEffect(() => {
     const canvas = canvasRef.current;
     const track = trackRef.current;
@@ -295,7 +269,6 @@ export function ArchitecturalJourney({
       const fog = new THREE.FogExp2(0xe6ccb8, 0.0085);
       scene.fog = fog;
 
-      // PMREM environment for crisp realistic specular reflections on glass & metal
       if (RoomEnvironmentCtor) {
         const pmrem = new THREE.PMREMGenerator(renderer);
         const envTex = pmrem.fromScene(new RoomEnvironmentCtor(), 0.04).texture;
@@ -307,10 +280,10 @@ export function ArchitecturalJourney({
         });
       }
 
-      const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 420);
+      const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 460);
       const pool = createTexturePool();
 
-      // ── Procedural PBR materials ──────────────────────────────────────
+      // ── PBR & Custom Procedural Textures ──────────────────────────────
       const concreteTex = makeConcretePBR(THREE, pool);
       const grassTex = makeGrassPBR(THREE, pool);
       const gravelTex = makeGravelPBR(THREE, pool);
@@ -321,14 +294,10 @@ export function ArchitecturalJourney({
       const glassTex = makeGlassFacadeTextures(THREE, pool, 14, 24);
       const cloudTex = makeCloudPuffTexture(THREE, pool);
       const sunFlareTex = makeSunFlareTexture(THREE, pool);
-
-      const monitorTextures: Record<MonitorScreenKind, import("three").Texture> = {
-        welcome: makeMonitorScreenTexture(THREE, pool, "welcome"),
-        wreck: makeMonitorScreenTexture(THREE, pool, "wreck"),
-        clear: makeMonitorScreenTexture(THREE, pool, "clear"),
-        grok: makeMonitorScreenTexture(THREE, pool, "grok"),
-        stash: makeMonitorScreenTexture(THREE, pool, "stash"),
-      };
+      const earthTex = makeSatelliteEarthTextures(THREE, pool);
+      const falconTex = makeFalconFuselageTexture(THREE, pool);
+      const roomTex = makeReadmeRoomTextures(THREE, pool);
+      const carousel = createMonitorCarouselRenderer(THREE, pool, slides);
 
       const assets: SceneAssets = {
         concreteMat: new THREE.MeshStandardMaterial({
@@ -390,7 +359,7 @@ export function ArchitecturalJourney({
         }),
       };
 
-      // ── Dynamic Sky Dome Shader (Golden Daylight → Dusk → Night → Dawn → Deep Space)
+      // ── Sky Dome Shader ───────────────────────────────────────────────
       const skyUniforms = {
         uTop: { value: new THREE.Color(0x5d7a9c) },
         uMid: { value: new THREE.Color(0xdca88b) },
@@ -423,13 +392,13 @@ export function ArchitecturalJourney({
           }
         `,
       });
-      scene.add(new THREE.Mesh(new THREE.SphereGeometry(280, 32, 24), skyMat));
+      scene.add(new THREE.Mesh(new THREE.SphereGeometry(320, 32, 24), skyMat));
 
-      // ── Directional Sun (casting crisp soft architectural & tree shadows!)
+      // ── Lights ────────────────────────────────────────────────────────
       const hemi = new THREE.HemisphereLight(0xfff1dc, 0x3b4432, 0.92);
       scene.add(hemi);
 
-      const sun = new THREE.DirectionalLight(0xffdfb8, 2.2);
+      const sun = new THREE.DirectionalLight(0xffdfb8, 2.25);
       sun.position.set(22, 16, -20);
       sun.castShadow = true;
       sun.shadow.mapSize.set(2048, 2048);
@@ -442,7 +411,11 @@ export function ArchitecturalJourney({
       sun.shadow.bias = -0.0005;
       scene.add(sun);
 
-      // Golden-hour sunburst peeking past the modern tower roofline
+      // Orbital sunlight illuminating the realistic satellite Earth horizon
+      const spaceSun = new THREE.DirectionalLight(0xfff5e4, 0);
+      spaceSun.position.set(60, 95, 45);
+      scene.add(spaceSun);
+
       const sunFlareMat = new THREE.SpriteMaterial({
         map: sunFlareTex,
         transparent: true,
@@ -455,23 +428,21 @@ export function ArchitecturalJourney({
       sunFlare.scale.set(26, 26, 1);
       scene.add(sunFlare);
 
-      // ── Assemble the World ────────────────────────────────────────────
+      // ── World Assembly ────────────────────────────────────────────────
       const courtyard = buildCourtyardGarden(THREE, assets);
       scene.add(courtyard.group);
 
-      // 8 detailed botanical trees (instanced leaf sprigs!) framing the courtyard
       const treeGroups: import("three").Group[] = [];
-      const treeSpecs: Array<{ x: number; z: number; scale: number; kind: "olive" | "sakura"; seed: number }> = [
-        { x: -10.5, z: 22.0, scale: 1.28, kind: "olive", seed: 11 },
-        { x: 11.2, z: 23.5, scale: 1.32, kind: "olive", seed: 22 },
-        { x: -12.8, z: 12.5, scale: 1.15, kind: "sakura", seed: 33 },
-        { x: 13.2, z: 11.8, scale: 1.18, kind: "sakura", seed: 44 },
-        { x: -16.2, z: 17.5, scale: 1.05, kind: "olive", seed: 55 },
-        { x: 16.5, z: 16.5, scale: 1.0, kind: "olive", seed: 66 },
-        { x: -9.8, z: 4.5, scale: 0.92, kind: "sakura", seed: 77 },
-        { x: 10.6, z: 3.8, scale: 0.96, kind: "olive", seed: 88 },
-      ];
-      treeSpecs.forEach((spec) => {
+      [
+        { x: -10.5, z: 22.0, scale: 1.28, kind: "olive" as const, seed: 11 },
+        { x: 11.2, z: 23.5, scale: 1.32, kind: "olive" as const, seed: 22 },
+        { x: -12.8, z: 12.5, scale: 1.15, kind: "sakura" as const, seed: 33 },
+        { x: 13.2, z: 11.8, scale: 1.18, kind: "sakura" as const, seed: 44 },
+        { x: -16.2, z: 17.5, scale: 1.05, kind: "olive" as const, seed: 55 },
+        { x: 16.5, z: 16.5, scale: 1.0, kind: "olive" as const, seed: 66 },
+        { x: -9.8, z: 4.5, scale: 0.92, kind: "sakura" as const, seed: 77 },
+        { x: 10.6, z: 3.8, scale: 0.96, kind: "olive" as const, seed: 88 },
+      ].forEach((spec) => {
         const tree = buildBotanicalTree(THREE, assets, spec);
         scene.add(tree);
         treeGroups.push(tree);
@@ -480,19 +451,22 @@ export function ArchitecturalJourney({
       const tower = buildModernTower(THREE, assets);
       scene.add(tower);
 
-      const studio = buildStudioRoomWithMonitor(THREE, assets, monitorTextures.welcome);
+      const studio = buildStudioRoomWithMonitor(THREE, assets, carousel.texture, roomTex);
       scene.add(studio.group);
 
-      const launch = buildLaunchRocket(THREE, assets, cloudTex);
+      const launch = buildLaunchRocket(THREE, assets, cloudTex, falconTex);
       scene.add(launch.padGroup);
 
-      // ── Stars, Full Moon & Space Earth Horizon Limb ───────────────────
-      const starCount = 720;
+      const earth = buildRealisticEarth(THREE, earthTex);
+      scene.add(earth.earthGroup);
+
+      // ── Stars & Moon ──────────────────────────────────────────────────
+      const starCount = 900;
       const sPos = new Float32Array(starCount * 3);
       for (let i = 0; i < starCount; i++) {
         const theta = Math.random() * Math.PI * 2;
-        const phi = Math.random() * Math.PI * 0.55;
-        const r = 140 + Math.random() * 85;
+        const phi = Math.random() * Math.PI * 0.62;
+        const r = 160 + Math.random() * 100;
         sPos[i * 3] = Math.sin(phi) * Math.cos(theta) * r;
         sPos[i * 3 + 1] = Math.cos(phi) * r + 24;
         sPos[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * r - 10;
@@ -501,33 +475,14 @@ export function ArchitecturalJourney({
       sGeo.setAttribute("position", new THREE.BufferAttribute(sPos, 3));
       const sMat = new THREE.PointsMaterial({
         color: 0xfff0c8,
-        size: 1.4,
+        size: 1.35,
         transparent: true,
         opacity: 0,
         depthWrite: false,
       });
       scene.add(new THREE.Points(sGeo, sMat));
 
-      const moonMat = new THREE.MeshBasicMaterial({
-        color: 0xfff8df,
-        transparent: true,
-        opacity: 0,
-      });
-      const moon = new THREE.Mesh(new THREE.CircleGeometry(7.2, 32), moonMat);
-      moon.position.set(-22, 68, -75);
-      scene.add(moon);
-
-      // Curved glowing blue-gold Earth atmosphere limb visible once rocket reaches space
-      const earthLimbMat = new THREE.MeshBasicMaterial({
-        color: 0x1a4f7c,
-        transparent: true,
-        opacity: 0,
-      });
-      const earthLimb = new THREE.Mesh(new THREE.SphereGeometry(95, 48, 32), earthLimbMat);
-      earthLimb.position.set(0, -18, -125);
-      scene.add(earthLimb);
-
-      // ── Layered Volumetric Clouds (courtyard sky + high sunrise deck) ──
+      // Layered atmospheric clouds
       const cloudSprites: Array<{ mesh: import("three").Mesh; baseX: number; speed: number; high: boolean }> = [];
       for (let i = 0; i < 24; i++) {
         const high = i >= 8;
@@ -542,14 +497,14 @@ export function ArchitecturalJourney({
         const bx = (Math.random() - 0.5) * 120;
         mesh.position.set(
           bx,
-          high ? 40 + Math.random() * 20 : 20 + Math.random() * 10,
+          high ? 42 + Math.random() * 18 : 20 + Math.random() * 10,
           high ? -26 - Math.random() * 54 : -48 - Math.random() * 30,
         );
         scene.add(mesh);
         cloudSprites.push({ mesh, baseX: bx, speed: 0.35 + Math.random() * 0.5, high });
       }
 
-      // Drifting golden autumn/sakura leaves in courtyard
+      // Drifting golden courtyard leaves
       const leafDriftCount = 120;
       const ldPos = new Float32Array(leafDriftCount * 3);
       for (let i = 0; i < leafDriftCount; i++) {
@@ -568,21 +523,20 @@ export function ArchitecturalJourney({
       });
       scene.add(new THREE.Points(ldGeo, ldMat));
 
-      // ── Smooth C2 CatmullRom Spline Camera & LookAt Curves ────────────
-      // Zero jerky corner transitions — continuous silky camera trajectory!
+      // ── C2 CatmullRom Spline Camera & LookAt Curves ───────────────────
       const posCurve = new THREE.CatmullRomCurve3(
         [
-          new THREE.Vector3(0.0, 2.5, 31.5),   // 0.00 Golden courtyard arrival (Seijaku framing!)
-          new THREE.Vector3(1.8, 2.7, 21.0),   // 0.14 Stepping stones twilight walk
-          new THREE.Vector3(-2.2, 5.2, 12.2),  // 0.27 Ascending toward Floor 08
-          new THREE.Vector3(0.0, 10.6, 2.6),   // 0.37 Passing through panoramic glass into Studio Room
-          new THREE.Vector3(0.25, 10.6, -5.6), // 0.45 Inside studio, framing desk & monitor
-          new THREE.Vector3(-0.35, 10.52, -7.25), // 0.55 Close-up on 3D curved ultrawide monitor (Projects 1-2)
-          new THREE.Vector3(-0.32, 10.52, -7.25), // 0.68 Holding steady on monitor (Projects 3-4)
-          new THREE.Vector3(3.4, 12.2, 3.8),   // 0.77 Backing out through studio window
-          new THREE.Vector3(9.5, 29.0, 10.5),  // 0.84 Rooftop launchpad reveal (rocket ready!)
-          new THREE.Vector3(10.5, 48.0, 14.0), // 0.92 Tracking rocket liftoff through golden clouds
-          new THREE.Vector3(9.0, 82.0, 16.5),  // 1.00 Tracking rocket into star-filled space!
+          new THREE.Vector3(0.0, 2.5, 31.5),     // 0.00 Sunlit courtyard arrival
+          new THREE.Vector3(1.8, 2.7, 21.0),     // 0.14 Stepping stones twilight walk
+          new THREE.Vector3(-2.0, 5.4, 12.2),    // 0.27 Ascending to Floor 08
+          new THREE.Vector3(0.0, 10.65, 2.2),    // 0.37 Entering README.md workspace room
+          new THREE.Vector3(0.0, 10.62, -5.2),   // 0.45 Framing desk, laptop, plaque & cat
+          new THREE.Vector3(0.0, 10.56, -7.25),  // 0.55 Focused right on the 3D monitor carousel
+          new THREE.Vector3(0.0, 10.56, -7.25),  // 0.69 Holding steady while scrolling projects L->R
+          new THREE.Vector3(3.4, 12.2, 4.0),     // 0.77 Pulling out of studio window
+          new THREE.Vector3(10.5, 31.0, 12.5),   // 0.84 Rooftop launchpad — SpaceX Falcon 9 ready
+          new THREE.Vector3(11.0, 54.0, 15.0),   // 0.92 Tracking Falcon 9 liftoff through clouds
+          new THREE.Vector3(8.5, 92.0, 16.0),    // 1.00 Orbital space flight over realistic satellite Earth!
         ],
         false,
         "centripetal",
@@ -591,35 +545,77 @@ export function ArchitecturalJourney({
 
       const lookCurve = new THREE.CatmullRomCurve3(
         [
-          new THREE.Vector3(0.0, 6.2, -6.2),   // 0.00 Looking across stepping stones at modern tower
-          new THREE.Vector3(0.0, 7.6, -6.2),   // 0.14 Tower facade + glowing sunset
-          new THREE.Vector3(0.0, 10.4, -6.2),  // 0.27 Studio Floor 08 window bay
-          new THREE.Vector3(0.0, 10.45, -9.5), // 0.37 Looking straight inside the studio room
-          new THREE.Vector3(0.0, 10.46, -9.8), // 0.45 Desk & monitor
-          new THREE.Vector3(0.35, 10.46, -9.8), // 0.55 Centered cleanly left of right-side cream placard
-          new THREE.Vector3(0.35, 10.46, -9.8), // 0.68 Monitor showcase
-          new THREE.Vector3(0.0, 16.5, -6.2),  // 0.77 Tilting up toward tower roof
-          new THREE.Vector3(0.0, 29.5, -6.2),  // 0.84 Rocket on rooftop launchpad
-          new THREE.Vector3(0.0, 50.0, -6.2),  // 0.92 Rocket rising through dawn clouds
-          new THREE.Vector3(0.0, 85.0, -6.2),  // 1.00 Rocket soaring into deep space
+          new THREE.Vector3(0.0, 6.2, -6.2),     // 0.00 Modern tower & golden sunburst
+          new THREE.Vector3(0.0, 7.6, -6.2),     // 0.14 Twilight facade
+          new THREE.Vector3(0.0, 10.4, -6.2),    // 0.27 Floor 08 glass bay
+          new THREE.Vector3(0.0, 10.6, -10.0),   // 0.37 Inside README workspace
+          new THREE.Vector3(0.0, 10.56, -10.0),  // 0.45 Desk + ESHTIAQ AHMAD plaque
+          new THREE.Vector3(0.0, 10.56, -10.0),  // 0.55 Centered on clickable monitor
+          new THREE.Vector3(0.0, 10.56, -10.0),  // 0.69 Monitor showcase
+          new THREE.Vector3(0.0, 17.5, -6.2),    // 0.77 Rising toward tower roof
+          new THREE.Vector3(0.0, 31.5, -6.2),    // 0.84 SpaceX Falcon 9 on pad
+          new THREE.Vector3(0.0, 56.0, -6.2),    // 0.92 Rocket ascent
+          new THREE.Vector3(-1.2, 92.0, -10.0),  // 1.00 Rocket framed cleanly right of "Let's take off" over Earth!
         ],
         false,
         "centripetal",
         0.5,
       );
 
-      let currentScreen: MonitorScreenKind = "welcome";
-      const setMonitorScreen = (kind: MonitorScreenKind) => {
-        if (currentScreen === kind) return;
-        currentScreen = kind;
-        studio.screenMat.map = monitorTextures[kind];
-        studio.screenMat.needsUpdate = true;
+      // ── Raycaster so clicking directly on the 3D Monitor opens the active project!
+      const raycaster = new THREE.Raycaster();
+      const pointerNdc = new THREE.Vector2();
+      const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+
+      const onPointerMove = (e: PointerEvent) => {
+        if (e.pointerType !== "mouse") return;
+        pointer.tx = (e.clientX / window.innerWidth - 0.5) * 2;
+        pointer.ty = (e.clientY / window.innerHeight - 0.5) * 2;
+
+        if (progressRef.current >= 0.445 && progressRef.current <= 0.745) {
+          const rect = canvas.getBoundingClientRect();
+          pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          raycaster.setFromCamera(pointerNdc, camera);
+          const hits = raycaster.intersectObject(studio.screenMesh, false);
+          const hit = hits.length > 0;
+          if (hit !== monitorHoveredRef.current) {
+            monitorHoveredRef.current = hit;
+            setMonitorHovered(hit);
+          }
+        } else if (monitorHoveredRef.current) {
+          monitorHoveredRef.current = false;
+          setMonitorHovered(false);
+        }
       };
 
+      const onCanvasClick = (e: MouseEvent) => {
+        if (progressRef.current < 0.445 || progressRef.current > 0.745) return;
+        const rect = canvas.getBoundingClientRect();
+        pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNdc, camera);
+        const hits = raycaster.intersectObject(studio.screenMesh, false);
+        if (hits.length > 0) {
+          const curSlides = slidesRef.current;
+          const sf =
+            Math.max(0, Math.min(1, (progressRef.current - 0.45) / 0.29)) *
+            Math.max(0, curSlides.length - 1);
+          const idx = Math.max(0, Math.min(curSlides.length - 1, Math.round(sf)));
+          const target = curSlides[idx];
+          const url = target?.liveUrl || target?.sourceUrl;
+          if (url) window.open(url, "_blank", "noopener,noreferrer");
+        }
+      };
+
+      window.addEventListener("pointermove", onPointerMove, { passive: true });
+      canvas.addEventListener("click", onCanvasClick);
+      cleanups.push(() => {
+        window.removeEventListener("pointermove", onPointerMove);
+        canvas.removeEventListener("click", onCanvasClick);
+      });
+
       const applyWorldState = (p: number, elapsed: number) => {
-        // 1. Time-of-day sky & lighting arc:
-        //    Golden Daylight (0..0.18) -> Deep Dusk (0.18..0.32) -> Starlit Night (0.32..0.78)
-        //    -> Golden Dawn Launch (0.78..0.90) -> Deep Stratosphere Space (0.90..1.00)
         let top: [number, number, number];
         let mid: [number, number, number];
         let hor: [number, number, number];
@@ -632,8 +628,7 @@ export function ArchitecturalJourney({
           hor = lerpHex("#f6dec1", "#e58145", k);
           fogHex = k < 0.5 ? "#e6ccb8" : "#b8745a";
           fog.density = lerp(0.008, 0.011, k);
-          sun.intensity = lerp(2.2, 1.35, k);
-          sun.color.setHex(k < 0.5 ? 0xffdfb8 : 0xff9e5e);
+          sun.intensity = lerp(2.25, 1.35, k);
           sunFlareMat.opacity = lerp(0.88, 0.65, k);
           assets.glassFacadeMat.emissiveIntensity = lerp(0.12, 0.55, k);
         } else if (p < 0.76) {
@@ -642,30 +637,30 @@ export function ArchitecturalJourney({
           mid = lerpHex("#995758", "#121c30", k);
           hor = lerpHex("#e58145", "#1e2a3f", k);
           fogHex = "#0e1522";
-          fog.density = lerp(0.011, 0.006, k);
+          fog.density = lerp(0.011, 0.005, k);
           sun.intensity = lerp(1.35, 0.3, k);
           sunFlareMat.opacity = lerp(0.65, 0, k);
           assets.glassFacadeMat.emissiveIntensity = lerp(0.55, 1.05, k);
-        } else if (p < 0.90) {
-          const k = smoothstep(0.76, 0.90, p);
-          top = lerpHex("#080d1a", "#18244a", k);
-          mid = lerpHex("#121c30", "#9c6d75", k);
-          hor = lerpHex("#1e2a3f", "#f0ba86", k);
-          fogHex = "#5e4c58";
-          fog.density = lerp(0.006, 0.004, k);
-          sun.intensity = lerp(0.3, 1.4, k);
+        } else if (p < 0.89) {
+          const k = smoothstep(0.76, 0.89, p);
+          top = lerpHex("#080d1a", "#141f40", k);
+          mid = lerpHex("#121c30", "#7c5868", k);
+          hor = lerpHex("#1e2a3f", "#e8a878", k);
+          fogHex = "#483a4a";
+          fog.density = lerp(0.005, 0.0025, k);
+          sun.intensity = lerp(0.3, 1.5, k);
           sunFlareMat.opacity = 0;
-          assets.glassFacadeMat.emissiveIntensity = lerp(1.05, 0.4, k);
+          assets.glassFacadeMat.emissiveIntensity = lerp(1.05, 0.35, k);
         } else {
-          const k = smoothstep(0.90, 1.0, p);
-          top = lerpHex("#18244a", "#03050c", k);
-          mid = lerpHex("#9c6d75", "#091329", k);
-          hor = lerpHex("#f0ba86", "#2c5b8c", k);
-          fogHex = "#050914";
-          fog.density = lerp(0.004, 0.0012, k);
-          sun.intensity = lerp(1.4, 1.8, k);
+          const k = smoothstep(0.89, 0.99, p);
+          top = lerpHex("#141f40", "#02040a", k);
+          mid = lerpHex("#7c5868", "#050a18", k);
+          hor = lerpHex("#e8a878", "#0c1e3a", k);
+          fogHex = "#02050c";
+          fog.density = lerp(0.0025, 0.0004, k);
+          sun.intensity = lerp(1.5, 2.0, k);
           sunFlareMat.opacity = 0;
-          assets.glassFacadeMat.emissiveIntensity = 0.25;
+          assets.glassFacadeMat.emissiveIntensity = 0.2;
         }
 
         skyUniforms.uTop.value.setRGB(top[0], top[1], top[2]);
@@ -673,34 +668,34 @@ export function ArchitecturalJourney({
         skyUniforms.uHorizon.value.setRGB(hor[0], hor[1], hor[2]);
         fog.color.set(fogHex);
 
-        // 2. Courtyard night path bollards & stone lantern
+        // Courtyard bollards & lantern
         const nightGarden = smoothstep(0.12, 0.28, p) * (1 - smoothstep(0.42, 0.55, p));
         courtyard.lanternLight.intensity = nightGarden * 18;
         courtyard.bollardMats.forEach((m) => {
           m.emissiveIntensity = 0.12 + nightGarden * 2.2;
         });
 
-        // 3. Studio room warm lighting when inside Floor 08
+        // README.md Studio Room cozy lighting
         const inStudio = smoothstep(0.28, 0.40, p) * (1 - smoothstep(0.73, 0.80, p));
-        studio.roomLights[0].intensity = inStudio * 16; // Warm desk lamp
-        studio.roomLights[1].intensity = inStudio * 6;  // Monitor glow
-        studio.roomLights[2].intensity = inStudio * 14; // Ceiling cove
+        studio.roomLights[0].intensity = inStudio * 18;
+        studio.roomLights[1].intensity = inStudio * 7;
+        studio.roomLights[2].intensity = inStudio * 14;
 
-        // 4. Live studio monitor screen switcher
-        if (p < 0.455) setMonitorScreen("welcome");
-        else if (p < 0.53) setMonitorScreen("wreck");
-        else if (p < 0.605) setMonitorScreen("clear");
-        else if (p < 0.675) setMonitorScreen("grok");
-        else setMonitorScreen("stash");
+        // Live left-to-right project carousel on the 3D monitor!
+        const sf =
+          Math.max(0, Math.min(1, (p - 0.45) / 0.29)) * Math.max(0, slidesRef.current.length - 1);
+        carousel.render(sf, monitorHoveredRef.current);
 
-        // 5. Stars, Moon & Space Earth Limb
-        const starVis = smoothstep(0.22, 0.34, p);
-        sMat.opacity = starVis * (p > 0.9 ? 1.0 : 0.85);
-        moonMat.opacity = smoothstep(0.68, 0.80, p) * (1 - smoothstep(0.92, 0.99, p));
-        earthLimbMat.opacity = smoothstep(0.89, 0.98, p) * 0.85;
+        // Stars, orbital sunlight & Realistic Satellite Earth horizon
+        sMat.opacity = smoothstep(0.22, 0.34, p) * (p > 0.88 ? 1.0 : 0.82);
+        const earthVis = smoothstep(0.86, 0.96, p);
+        earth.earthMat.opacity = earthVis;
+        earth.cloudMat.opacity = earthVis * 0.72;
+        earth.atmoUniforms.uOpacity.value = earthVis;
+        spaceSun.intensity = earthVis * 2.8;
 
-        // 6. Clouds fade cleanly between daylight, dawn launch, and deep space
-        const highCloudOp = smoothstep(0.78, 0.88, p) * (1 - smoothstep(0.94, 0.995, p));
+        // Atmospheric clouds
+        const highCloudOp = smoothstep(0.78, 0.87, p) * (1 - smoothstep(0.92, 0.985, p));
         const lowCloudOp = (1 - smoothstep(0.24, 0.36, p)) * 0.72;
         cloudSprites.forEach((c) => {
           (c.mesh.material as import("three").MeshBasicMaterial).opacity = c.high
@@ -708,34 +703,45 @@ export function ArchitecturalJourney({
             : lowCloudOp;
         });
 
-        // 7. Rocket ignition & liftoff ascent straight up into space!
+        // SpaceX Falcon 9 ignition, liftoff, and continuous interactive space flight!
         const ignition = smoothstep(0.81, 0.85, p);
         const launchT = smoothstep(0.835, 1.0, p);
-        const rocketAltitude = Math.pow(launchT, 1.75) * 62.0;
+        const spaceCruise = smoothstep(0.93, 1.0, p);
+        const rocketAltitude = Math.pow(launchT, 1.65) * 66.0;
         const rumble = ignition * (1 - launchT) * 0.08;
+
+        // Interactive cursor banking/gliding (just like Manoj's plane!) during flight
+        const cursorDriftX = spaceCruise * pointer.x * 2.4;
+        const cursorDriftY = spaceCruise * (-pointer.y * 1.4 + Math.sin(elapsed * 1.8) * 0.55);
+
         launch.rocketGroup.position.set(
-          Math.sin(elapsed * 42) * rumble,
-          0.55 + rocketAltitude,
+          Math.sin(elapsed * 42) * rumble + cursorDriftX,
+          0.65 + rocketAltitude + cursorDriftY,
           Math.cos(elapsed * 37) * rumble,
         );
-        // Subtle gravity-turn pitch as it climbs into space
-        launch.rocketGroup.rotation.z = -launchT * 0.14;
+        launch.rocketGroup.rotation.z = -launchT * 0.16 - spaceCruise * pointer.x * 0.24;
+        launch.rocketGroup.rotation.x = spaceCruise * pointer.y * 0.16;
 
-        const flameMat = launch.flameMesh.material as import("three").MeshBasicMaterial;
-        flameMat.opacity = ignition * (0.85 + Math.sin(elapsed * 32) * 0.15);
-        launch.flameMesh.scale.set(
-          1 + Math.sin(elapsed * 28) * 0.08,
-          0.7 + ignition * 0.75 + Math.sin(elapsed * 36) * 0.18,
-          1 + Math.cos(elapsed * 28) * 0.08,
+        // Mach-diamond dual-layer plasma flame
+        const coreMat = launch.flameCore.material as import("three").MeshBasicMaterial;
+        const outerMat = launch.flameOuter.material as import("three").MeshBasicMaterial;
+        const flicker = 0.85 + Math.sin(elapsed * 38) * 0.15;
+        coreMat.opacity = ignition * flicker;
+        outerMat.opacity = ignition * (0.72 + Math.cos(elapsed * 29) * 0.18);
+        launch.flameCore.scale.set(1, 0.85 + ignition * 0.55 + Math.sin(elapsed * 44) * 0.15, 1);
+        launch.flameOuter.scale.set(
+          1 + Math.sin(elapsed * 26) * 0.08,
+          0.8 + ignition * 0.7 + Math.cos(elapsed * 33) * 0.2,
+          1 + Math.cos(elapsed * 26) * 0.08,
         );
-        launch.engineLight.intensity = ignition * 95;
+        launch.engineLight.intensity = ignition * 115;
 
         launch.smokeSprites.forEach((sp, idx) => {
           const sm = sp.mesh.material as import("three").MeshBasicMaterial;
-          const smokeVis = ignition * (1 - smoothstep(0.91, 0.98, p));
-          sm.opacity = smokeVis * (0.48 - idx * 0.022);
-          sp.mesh.position.y = -1.6 - ((idx * 0.85 + elapsed * 6.5) % 12);
-          const spread = 1 + (Math.abs(sp.mesh.position.y) / 12) * 2.2;
+          const smokeVis = ignition * (1 - smoothstep(0.90, 0.96, p));
+          sm.opacity = smokeVis * (0.5 - idx * 0.022);
+          sp.mesh.position.y = -1.8 - ((idx * 0.9 + elapsed * 7.2) % 13);
+          const spread = 1 + (Math.abs(sp.mesh.position.y) / 13) * 2.3;
           sp.mesh.scale.set(spread, spread * 0.75, 1);
         });
       };
@@ -751,15 +757,6 @@ export function ArchitecturalJourney({
       window.addEventListener("resize", resize);
       cleanups.push(() => window.removeEventListener("resize", resize));
 
-      const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
-      const onPointerMove = (e: PointerEvent) => {
-        if (e.pointerType !== "mouse" || pausedRef.current) return;
-        pointer.tx = (e.clientX / window.innerWidth - 0.5) * 2;
-        pointer.ty = (e.clientY / window.innerHeight - 0.5) * 2;
-      };
-      window.addEventListener("pointermove", onPointerMove, { passive: true });
-      cleanups.push(() => window.removeEventListener("pointermove", onPointerMove));
-
       let smoothedP = progressRef.current;
       let elapsed = 0;
       let last = performance.now();
@@ -772,16 +769,15 @@ export function ArchitecturalJourney({
         const dt = Math.min((now - last) / 1000, 0.05);
         last = now;
 
-        smoothedP += (progressRef.current - smoothedP) * Math.min(1, dt * (reduced ? 22 : 6.0));
-        pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 4.2);
-        pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 4.2);
+        smoothedP += (progressRef.current - smoothedP) * Math.min(1, dt * (reduced ? 22 : 6.2));
+        pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 4.5);
+        pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 4.5);
 
         const clamped = Math.max(0, Math.min(1, smoothedP));
         posCurve.getPointAt(clamped, tmpPos);
         lookCurve.getPointAt(clamped, tmpLook);
 
-        // Gentle parallax (dampened when close to the studio monitor so text stays rock-steady)
-        const parallaxScale = clamped > 0.44 && clamped < 0.74 ? 0.08 : 0.35;
+        const parallaxScale = clamped > 0.44 && clamped < 0.74 ? 0.05 : 0.34;
         camera.position.set(
           tmpPos.x + pointer.x * parallaxScale,
           tmpPos.y - pointer.y * (parallaxScale * 0.6),
@@ -791,11 +787,9 @@ export function ArchitecturalJourney({
 
         if (!pausedRef.current) {
           elapsed += dt;
-          // Gentle botanical tree breeze sway
           treeGroups.forEach((tg, i) => {
             tg.rotation.z = Math.sin(elapsed * 0.9 + i * 1.3) * 0.014;
           });
-          // Drifting leaves in courtyard
           for (let i = 0; i < leafDriftCount; i++) {
             ldPos[i * 3 + 1] -= dt * 0.55;
             ldPos[i * 3] += Math.sin(elapsed * 1.1 + i) * dt * 0.28;
@@ -805,6 +799,9 @@ export function ArchitecturalJourney({
           cloudSprites.forEach((cl) => {
             cl.mesh.position.x = cl.baseX + Math.sin(elapsed * 0.07 * cl.speed) * 5;
           });
+          // Slow orbital rotation of realistic Earth + cloud deck
+          earth.earthGroup.rotation.y = elapsed * 0.012;
+          earth.cloudMesh.rotation.y = elapsed * 0.018;
         }
 
         applyWorldState(clamped, elapsed);
@@ -846,33 +843,13 @@ export function ArchitecturalJourney({
       window.cancelAnimationFrame(rafId);
       cleanups.forEach((fn) => fn());
     };
-  }, [featuredProjects]);
+  }, [slides]);
 
-  // Smooth chapter overlay opacities
   const opHero = chapterOpacity(progress, -0.1, 0, 0.07, 0.13);
   const opDusk = chapterOpacity(progress, 0.13, 0.16, 0.22, 0.26);
   const opStudio = chapterOpacity(progress, 0.34, 0.37, 0.41, 0.44);
   const opLaunchpad = chapterOpacity(progress, 0.77, 0.80, 0.84, 0.88);
   const opFinale = chapterOpacity(progress, 0.90, 0.94, 1.01, 1.1);
-
-  const projectWindows: Array<[number, number]> = [
-    [0.455, 0.53],
-    [0.532, 0.605],
-    [0.607, 0.675],
-    [0.677, 0.745],
-  ];
-  const activeProjIdx = projectWindows.findIndex(([a, b]) => progress >= a && progress <= b);
-  const activeProj = activeProjIdx >= 0 ? featuredProjects[activeProjIdx] : null;
-  const activeProjOp =
-    activeProjIdx >= 0
-      ? chapterOpacity(
-          progress,
-          projectWindows[activeProjIdx][0],
-          projectWindows[activeProjIdx][0] + 0.012,
-          projectWindows[activeProjIdx][1] - 0.012,
-          projectWindows[activeProjIdx][1],
-        )
-      : 0;
 
   const activeChapterIdx = CHAPTER_MARKERS.reduce(
     (acc, m, idx) => (progress >= m.t - 0.03 ? idx : acc),
@@ -885,9 +862,9 @@ export function ArchitecturalJourney({
         {!failed ? (
           <canvas
             ref={canvasRef}
-            className={`journey-canvas ${ready ? "is-ready" : ""}`}
+            className={`journey-canvas ${ready ? "is-ready" : ""} ${monitorHovered ? "is-clickable" : ""}`}
             role="img"
-            aria-label="Continuous 3D architectural world: golden-hour courtyard garden with botanical trees and stepping stones, twilight ascent into Floor 08 AI engineering studio with live ultrawide monitor showcasing projects, and a multi-stage rocket launching off the rooftop into deep space."
+            aria-label="Continuous 3D architectural world: golden-hour courtyard garden with botanical trees, Floor 08 README.md workspace with clickable left-to-right project monitor, and SpaceX Falcon 9 rocket launching above a realistic satellite Earth horizon into space."
           />
         ) : (
           <div className="journey-fallback" role="img" aria-label="Static fallback for 3D architectural scene">
@@ -896,10 +873,9 @@ export function ArchitecturalJourney({
           </div>
         )}
 
-        {/* Subtle analog film grain overlay */}
         <div className="journey-grain" aria-hidden="true" />
 
-        {/* Seijaku-inspired minimal right-side chapter index rail (01..08) */}
+        {/* Right-side clickable chapter index rail (01..08) */}
         <nav className="journey-chapter-rail mono" aria-label="3D journey chapters">
           {CHAPTER_MARKERS.map((m, idx) => (
             <button
@@ -916,7 +892,7 @@ export function ArchitecturalJourney({
           ))}
         </nav>
 
-        {/* ACT 01: Golden-hour courtyard arrival (Seijaku framing) */}
+        {/* ACT 01: Sunlit Seijaku courtyard arrival */}
         <div
           className="journey-chapter journey-hero-seijaku"
           style={{ opacity: opHero, pointerEvents: opHero > 0.2 ? "auto" : "none" }}
@@ -925,8 +901,8 @@ export function ArchitecturalJourney({
             <p className="journey-kicker mono">AI ENGINEERING STUDIO — DHAKA</p>
             <h1 className="journey-name-seijaku">Eshtiaq</h1>
             <p className="seijaku-lead">
-              One continuous walk. Through the sunlit garden, up into Floor 08&apos;s studio monitor,
-              and straight off the rooftop launchpad into space.
+              One continuous walk. Through the sunlit garden, into my Floor 08 workspace monitor,
+              and off the rooftop launchpad into orbit.
             </p>
           </div>
           <p className="journey-sub-center mono">
@@ -934,7 +910,7 @@ export function ArchitecturalJourney({
           </p>
         </div>
 
-        {/* ACT 02: Twilight courtyard walk */}
+        {/* ACT 02: Twilight approach */}
         <div
           className="journey-chapter journey-center"
           style={{ opacity: opDusk, pointerEvents: "none" }}
@@ -948,84 +924,70 @@ export function ArchitecturalJourney({
           </p>
         </div>
 
-        {/* ACT 04: Inside Floor 08 Studio Room */}
+        {/* ACT 04: Entering README.md Workspace Room */}
         <div
           className="journey-chapter journey-top-caption"
           style={{ opacity: opStudio, pointerEvents: "none" }}
         >
-          <span className="journey-eyebrow">Floor 08 · AI Engineering Studio</span>
+          <span className="journey-eyebrow">Floor 08 · Eshtiaq&apos;s Workspace</span>
           <h2 className="journey-statement">
-            Step up to the <em>monitor.</em>
+            Scroll left to right across the <em>monitor.</em>
           </h2>
         </div>
 
-        {/* ACT 05: Museum exhibition placard paired beside the live 3D Studio Monitor */}
-        {activeProj ? (
-          <div
-            className="journey-placard-wrap is-right"
-            style={{ opacity: activeProjOp, pointerEvents: activeProjOp > 0.35 ? "auto" : "none" }}
-          >
-            <article className="museum-placard">
-              <span className="placard-pill">{activeProj.category}</span>
-              <h3>{activeProj.title}</h3>
-              <p className="placard-tagline">{activeProj.tagline}</p>
-              <div className="placard-meta mono">{activeProj.year} · Live on Studio Monitor</div>
-
-              <div className="placard-metrics">
-                {activeProj.metrics.map((m) => (
-                  <div key={m.label}>
-                    <strong>{m.value}</strong>
-                    <span>{m.label}</span>
-                  </div>
-                ))}
-              </div>
-
-              <p className="placard-summary">{activeProj.summary}</p>
-              <p className="placard-stack mono">{activeProj.stack}</p>
-
-              <div className="placard-actions">
-                {activeProj.liveUrl ? (
-                  <a href={activeProj.liveUrl} target="_blank" rel="noopener noreferrer">
-                    Open live app <ExternalLink size={13} aria-hidden="true" />
-                  </a>
-                ) : null}
-                <a href={activeProj.sourceUrl} target="_blank" rel="noopener noreferrer">
-                  View source <Github size={13} aria-hidden="true" />
+        {/* ACT 05: Minimal clickable bottom bar synced with the 3D Monitor Carousel */}
+        {inMonitorWindow && activeSlide ? (
+          <div className="journey-monitor-hud">
+            <div className="monitor-hud-info">
+              <span className="mono monitor-hud-count">
+                {String(activeSlideIdx + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}
+              </span>
+              <strong>{activeSlide.title}</strong>
+              <span className="monitor-hud-hint">Click the 3D monitor or open directly</span>
+            </div>
+            <div className="monitor-hud-actions">
+              {activeSlide.liveUrl ? (
+                <a
+                  className="btn btn-primary"
+                  href={activeSlide.liveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Open live app <ExternalLink size={13} aria-hidden="true" />
                 </a>
-              </div>
-            </article>
+              ) : null}
+              <a
+                className="btn btn-surface"
+                href={activeSlide.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Source <Github size={13} aria-hidden="true" />
+              </a>
+            </div>
           </div>
         ) : null}
 
-        {activeProj ? (
-          <div className="journey-counter mono" style={{ opacity: activeProjOp }}>
-            <strong>{activeProj.indexLabel}</strong>
-            <span>Studio monitor · scroll for next project</span>
-          </div>
-        ) : null}
-
-        {/* ACT 06-07: Rooftop Launchpad & Ignition */}
+        {/* ACT 06-07: Rooftop Launchpad */}
         <div
           className="journey-chapter journey-top-caption"
           style={{ opacity: opLaunchpad, pointerEvents: "none" }}
         >
-          <span className="journey-eyebrow">Rooftop Launch Deck · T-0</span>
+          <span className="journey-eyebrow">Rooftop Launchpad · T-0</span>
           <h2 className="journey-statement">
             Cleared for <em>liftoff.</em>
           </h2>
         </div>
 
-        {/* ACT 08: Deep Space Finale */}
+        {/* ACT 08: Orbital Space Flight Finale ("Let's take off") */}
         <div
           className="journey-chapter journey-finale journey-finale-space"
           style={{ opacity: opFinale, pointerEvents: opFinale > 0.2 ? "auto" : "none" }}
         >
-          <span className="journey-finale-eyebrow-space mono">
-            OPEN TO AI ENGINEERING &amp; COLLABORATIONS
-          </span>
-          <h2 className="journey-finale-title-space">
-            Let&apos;s launch what&apos;s <em>next</em>
+          <h2 className="journey-takeoff-title">
+            Let&apos;s take <em>off</em>
           </h2>
+          <p className="journey-takeoff-sub">Open to new opportunities · Move cursor to steer the rocket</p>
           <div className="journey-finale-actions">
             <a
               className="btn btn-primary"
@@ -1033,15 +995,14 @@ export function ArchitecturalJourney({
               target="_blank"
               rel="noopener noreferrer"
             >
-              Connect on LinkedIn <ArrowUpRight size={15} aria-hidden="true" />
+              Tell me about yours <ArrowUpRight size={15} aria-hidden="true" />
             </a>
             <button type="button" className="btn btn-surface" onClick={onScrollToArchive}>
-              Explore full archive <ArrowDown size={15} aria-hidden="true" />
+              Keep scrolling · Projects &amp; About <ArrowDown size={15} aria-hidden="true" />
             </button>
           </div>
         </div>
 
-        {/* Minimal bottom-right pause disc */}
         <button
           type="button"
           className="scene-pause-btn"
@@ -1052,7 +1013,6 @@ export function ArchitecturalJourney({
           {paused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
         </button>
 
-        {/* Subtle progress rail */}
         <div className="journey-progress-rail" aria-hidden="true">
           <div className="journey-progress-fill" style={{ transform: `scaleX(${progress})` }} />
         </div>
