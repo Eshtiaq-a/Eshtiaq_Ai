@@ -937,7 +937,7 @@ export function makeReadmeRoomTextures(THREE: THREE, pool: TexturePool) {
   pl.width = 1024;
   pl.height = 192;
   const pctx = pl.getContext("2d")!;
-  pctx.fillStyle = "#f4ebd7";
+  pctx.fillStyle = "#d8ceb9";
   pctx.fillRect(0, 0, pl.width, pl.height);
   pctx.strokeStyle = "#181d29";
   pctx.lineWidth = 18;
@@ -952,26 +952,61 @@ export function makeReadmeRoomTextures(THREE: THREE, pool: TexturePool) {
   namePlaque.anisotropy = 4;
 
   const cl = document.createElement("canvas");
-  cl.width = cl.height = 256;
+  cl.width = cl.height = 512;
   const cctx = cl.getContext("2d")!;
-  cctx.fillStyle = "#f4ebd7";
+  // Soft matte cream clock face (never blows out!)
+  cctx.fillStyle = "#d9d0be";
   cctx.beginPath();
-  cctx.arc(128, 128, 120, 0, Math.PI * 2);
+  cctx.arc(256, 256, 240, 0, Math.PI * 2);
   cctx.fill();
-  cctx.strokeStyle = "#1a202c";
-  cctx.lineWidth = 14;
+  cctx.strokeStyle = "#1c2230";
+  cctx.lineWidth = 24;
   cctx.stroke();
-  cctx.strokeStyle = "#1a202c";
-  cctx.lineWidth = 7;
+
+  // 12 crisp hour tick marks around the dial
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
+    const isMajor = i % 3 === 0;
+    const r1 = isMajor ? 176 : 194;
+    const r2 = 218;
+    cctx.strokeStyle = "#1c2230";
+    cctx.lineWidth = isMajor ? 10 : 5;
+    cctx.lineCap = "round";
+    cctx.beginPath();
+    cctx.moveTo(256 + Math.cos(a) * r1, 256 + Math.sin(a) * r1);
+    cctx.lineTo(256 + Math.cos(a) * r2, 256 + Math.sin(a) * r2);
+    cctx.stroke();
+  }
+
+  // Hour hand, minute hand, and red second hand + center brass pin
+  cctx.strokeStyle = "#141923";
+  cctx.lineWidth = 14;
   cctx.lineCap = "round";
   cctx.beginPath();
-  cctx.moveTo(128, 128);
-  cctx.lineTo(128, 56);
-  cctx.moveTo(128, 128);
-  cctx.lineTo(186, 152);
+  cctx.moveTo(256, 256);
+  cctx.lineTo(256 - 92, 256 - 46);
   cctx.stroke();
+
+  cctx.lineWidth = 9;
+  cctx.beginPath();
+  cctx.moveTo(256, 256);
+  cctx.lineTo(256 + 132, 256 - 78);
+  cctx.stroke();
+
+  cctx.strokeStyle = "#c44536";
+  cctx.lineWidth = 4;
+  cctx.beginPath();
+  cctx.moveTo(256, 256);
+  cctx.lineTo(256 + 44, 256 + 136);
+  cctx.stroke();
+
+  cctx.fillStyle = "#1c2230";
+  cctx.beginPath();
+  cctx.arc(256, 256, 14, 0, Math.PI * 2);
+  cctx.fill();
   const wallClock = pool.track(new THREE.CanvasTexture(cl));
   wallClock.colorSpace = THREE.SRGBColorSpace;
+  wallClock.anisotropy = 4;
 
   const lp = document.createElement("canvas");
   lp.width = 512;

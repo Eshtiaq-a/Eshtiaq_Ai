@@ -488,16 +488,16 @@ export function buildStudioRoomWithMonitor(
   roomLights: ThreeNS.PointLight[];
 } {
   const group = new THREE.Group();
-  const floorY = 8.48;
+  // Elevated cleanly above the tower concrete slab (y = 8.48) so floor NEVER z-fights!
+  const floorY = 8.62;
   group.position.set(0, floorY, -6.2);
 
-  // Dark walnut plank floor raised +0.06 above concrete slab (zero z-fighting!)
+  // Solid 3D dark walnut plank floor slab (zero z-fighting!)
   const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(11.8, 11.0),
+    new THREE.BoxGeometry(11.8, 0.14, 11.0),
     assets.woodMat,
   );
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.y = 0.06;
+  floor.position.y = -0.07;
   floor.receiveShadow = true;
   group.add(floor);
 
@@ -525,103 +525,200 @@ export function buildStudioRoomWithMonitor(
   baseboard.position.set(0, 0.08, -5.22);
   group.add(baseboard);
 
-  // Cream framed "ESHTIAQ AHMAD" wall plaque centered above the monitor
+  // Cream framed "ESHTIAQ AHMAD" wall plaque (matte roughness so text stays razor-sharp)
+  const plaqueFrame = new THREE.Mesh(new THREE.BoxGeometry(3.56, 0.72, 0.06), assets.darkSteelMat);
+  plaqueFrame.position.set(0, 3.62, -5.23);
   const plaque = new THREE.Mesh(
-    new THREE.PlaneGeometry(3.45, 0.64),
-    new THREE.MeshStandardMaterial({ map: roomTex.namePlaque, roughness: 0.5 }),
+    new THREE.PlaneGeometry(3.42, 0.60),
+    new THREE.MeshStandardMaterial({ map: roomTex.namePlaque, roughness: 0.92, metalness: 0.0 }),
   );
-  plaque.position.set(0, 3.62, -5.22);
-  group.add(plaque);
+  plaque.position.set(0, 3.62, -5.195);
+  group.add(plaqueFrame, plaque);
 
-  // Round analog wall clock + yellow & mint sticky notes on upper-right wall
-  const clockMesh = new THREE.Mesh(
-    new THREE.CircleGeometry(0.42, 32),
-    new THREE.MeshStandardMaterial({ map: roomTex.wallClock, roughness: 0.4 }),
+  // Proper 3D Wall Clock with dark metallic bezel ring + crisp 12-tick dial
+  const clockGroup = new THREE.Group();
+  clockGroup.position.set(3.95, 3.52, -5.2);
+  const clockBezel = new THREE.Mesh(
+    new THREE.TorusGeometry(0.42, 0.045, 14, 36),
+    assets.darkSteelMat,
   );
-  clockMesh.position.set(3.95, 3.52, -5.22);
-  group.add(clockMesh);
+  const clockBack = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.42, 0.42, 0.06, 32),
+    assets.darkSteelMat,
+  );
+  clockBack.rotation.x = Math.PI / 2;
+  clockBack.position.z = -0.03;
+  const clockFace = new THREE.Mesh(
+    new THREE.CircleGeometry(0.395, 32),
+    new THREE.MeshStandardMaterial({ map: roomTex.wallClock, roughness: 0.9, metalness: 0.0 }),
+  );
+  clockFace.position.z = 0.015;
+  clockGroup.add(clockBack, clockBezel, clockFace);
+  group.add(clockGroup);
 
   const noteYellow = new THREE.Mesh(
     new THREE.PlaneGeometry(0.24, 0.26),
-    new THREE.MeshStandardMaterial({ color: 0xf6d55c, roughness: 0.8 }),
+    new THREE.MeshStandardMaterial({ color: 0xc9af4e, roughness: 0.9 }),
   );
-  noteYellow.position.set(2.85, 3.55, -5.22);
+  noteYellow.position.set(2.85, 3.55, -5.21);
   const noteMint = new THREE.Mesh(
     new THREE.PlaneGeometry(0.22, 0.24),
-    new THREE.MeshStandardMaterial({ color: 0x9ae6b4, roughness: 0.8 }),
+    new THREE.MeshStandardMaterial({ color: 0x7cb892, roughness: 0.9 }),
   );
-  noteMint.position.set(3.15, 3.45, -5.22);
+  noteMint.position.set(3.15, 3.45, -5.21);
   group.add(noteYellow, noteMint);
 
-  // Two floating walnut shelves on right wall with colorful books & Rubik's cube
+  // Two floating walnut shelves with realistic detailed books (cover + cream pages + spine bands!)
+  const pageMat = new THREE.MeshStandardMaterial({ color: 0xd8d0be, roughness: 0.92 });
+  const bandMat = new THREE.MeshStandardMaterial({ color: 0xd9c28a, roughness: 0.65 });
   [2.52, 1.72].forEach((sy, sIdx) => {
-    const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.09, 0.36), assets.woodMat);
-    shelf.position.set(3.85, sy, -5.06);
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.09, 0.38), assets.woodMat);
+    shelf.position.set(3.85, sy, -5.04);
     shelf.castShadow = true;
     group.add(shelf);
 
     if (sIdx === 0) {
-      const bookColors = [0x3b82f6, 0xef4444, 0x60a5fa, 0xfbbf24, 0xf3efe4, 0x10b981];
-      bookColors.forEach((col, bi) => {
-        const bh = 0.42 + (bi % 3) * 0.07;
-        const book = new THREE.Mesh(
-          new THREE.BoxGeometry(0.18, bh, 0.24),
-          new THREE.MeshStandardMaterial({ color: col, roughness: 0.65 }),
-        );
-        book.position.set(2.96 + bi * 0.21, sy + 0.045 + bh / 2, -5.04);
-        group.add(book);
+      const bookSpecs = [
+        { col: 0x2b5a9e, w: 0.17, h: 0.48, lean: 0 },
+        { col: 0xb83b32, w: 0.14, h: 0.44, lean: 0 },
+        { col: 0x457bb8, w: 0.13, h: 0.50, lean: 0 },
+        { col: 0xc99a2e, w: 0.12, h: 0.41, lean: 0 },
+        { col: 0xc8bfac, w: 0.13, h: 0.43, lean: 0 },
+        { col: 0x2a7d5f, w: 0.16, h: 0.47, lean: -0.08 },
+      ];
+      let bx = 2.86;
+      bookSpecs.forEach((bk) => {
+        const bg = new THREE.Group();
+        bg.position.set(bx + bk.w / 2, sy + 0.045 + bk.h / 2, -5.03);
+        bg.rotation.z = bk.lean;
+        const coverMat = new THREE.MeshStandardMaterial({ color: bk.col, roughness: 0.78 });
+        // Spine + front/back covers + recessed cream page block
+        const cover = new THREE.Mesh(new THREE.BoxGeometry(bk.w, bk.h, 0.25), coverMat);
+        const pages = new THREE.Mesh(new THREE.BoxGeometry(bk.w - 0.03, bk.h - 0.04, 0.22), pageMat);
+        pages.position.z = -0.025;
+        const stripeTop = new THREE.Mesh(new THREE.BoxGeometry(bk.w + 0.004, 0.025, 0.01), bandMat);
+        stripeTop.position.set(0, bk.h * 0.3, 0.126);
+        const stripeBot = new THREE.Mesh(new THREE.BoxGeometry(bk.w + 0.004, 0.018, 0.01), bandMat);
+        stripeBot.position.set(0, -bk.h * 0.28, 0.126);
+        bg.add(cover, pages, stripeTop, stripeBot);
+        group.add(bg);
+        bx += bk.w + 0.025;
       });
-      // Mini Rubik's cube on right stack
-      const rubik = new THREE.Mesh(
-        new THREE.BoxGeometry(0.16, 0.16, 0.16),
-        new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.35 }),
+      // Horizontal book stack + Rubik's cube on right side of top shelf (matching README.md!)
+      const flatBook1 = new THREE.Mesh(
+        new THREE.BoxGeometry(0.56, 0.08, 0.26),
+        new THREE.MeshStandardMaterial({ color: 0x3b4d68, roughness: 0.78 }),
       );
-      rubik.position.set(4.55, sy + 0.14, -5.02);
-      group.add(rubik);
+      flatBook1.position.set(4.58, sy + 0.085, -5.02);
+      const flatBook2 = new THREE.Mesh(
+        new THREE.BoxGeometry(0.48, 0.07, 0.24),
+        new THREE.MeshStandardMaterial({ color: 0x62738a, roughness: 0.78 }),
+      );
+      flatBook2.position.set(4.58, sy + 0.16, -5.02);
+      const rubik = new THREE.Mesh(
+        new THREE.BoxGeometry(0.14, 0.14, 0.14),
+        new THREE.MeshStandardMaterial({ color: 0xd96b27, roughness: 0.45 }),
+      );
+      rubik.position.set(4.58, sy + 0.265, -5.02);
+      group.add(flatBook1, flatBook2, rubik);
     } else {
-      // Mini potted cactus + yellow notebook on lower shelf
       const pot = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.11, 0.09, 0.16, 10),
-        new THREE.MeshStandardMaterial({ color: 0xc2704a, roughness: 0.8 }),
+        new THREE.CylinderGeometry(0.11, 0.09, 0.16, 12),
+        new THREE.MeshStandardMaterial({ color: 0xb05d3c, roughness: 0.85 }),
       );
       pot.position.set(3.05, sy + 0.12, -5.02);
       const cactus = new THREE.Mesh(
-        new THREE.BoxGeometry(0.14, 0.22, 0.14),
-        new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.8 }),
+        new THREE.CylinderGeometry(0.065, 0.06, 0.22, 10),
+        new THREE.MeshStandardMaterial({ color: 0x2d8a4e, roughness: 0.85 }),
       );
-      cactus.position.set(3.05, sy + 0.28, -5.02);
-      group.add(pot, cactus);
+      cactus.position.set(3.05, sy + 0.27, -5.02);
+      // Small framed art + notebook on lower shelf
+      const smallFrame = new THREE.Mesh(
+        new THREE.BoxGeometry(0.32, 0.34, 0.04),
+        new THREE.MeshStandardMaterial({ color: 0x242c3d, roughness: 0.7 }),
+      );
+      smallFrame.position.set(4.15, sy + 0.21, -5.04);
+      const yellowBook = new THREE.Mesh(
+        new THREE.BoxGeometry(0.42, 0.07, 0.24),
+        new THREE.MeshStandardMaterial({ color: 0xc9a840, roughness: 0.8 }),
+      );
+      yellowBook.position.set(3.58, sy + 0.08, -5.02);
+      group.add(pot, cactus, smallFrame, yellowBook);
     }
   });
 
-  // Cozy wooden bed with sleeping orange tabby cat in right corner (signature README.md detail!)
+  // Exact README.md Wooden Bed: tall slatted headboard + footboard + 3 storage drawers + duvet + sleeping cat!
   const bedGroup = new THREE.Group();
   bedGroup.position.set(3.95, 0, -4.15);
-  const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.56, 1.3), assets.woodMat);
-  bedFrame.position.y = 0.28;
+  const bedWoodMat = new THREE.MeshStandardMaterial({
+    map: assets.woodMat.map,
+    color: 0x734f32,
+    roughness: 0.68,
+  });
+  // Main base box with 3 recessed front storage drawers + knobs
+  const bedBase = new THREE.Mesh(new THREE.BoxGeometry(2.36, 0.56, 1.32), bedWoodMat);
+  bedBase.position.y = 0.28;
+  bedGroup.add(bedBase);
+
+  const drawerTrimMat = new THREE.MeshStandardMaterial({ color: 0x472f1c, roughness: 0.75 });
+  const knobMat = new THREE.MeshStandardMaterial({ color: 0xc9a86a, roughness: 0.4, metalness: 0.6 });
+  [-0.74, 0, 0.74].forEach((dx) => {
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.36, 0.04), drawerTrimMat);
+    panel.position.set(dx, 0.27, 0.66);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), knobMat);
+    knob.position.set(dx, 0.29, 0.695);
+    bedGroup.add(panel, knob);
+  });
+
+  // Tall slatted headboard (left side) & wooden footboard (right side)
+  const headboard = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.24, 1.36), bedWoodMat);
+  headboard.position.set(-1.18, 0.62, 0);
+  const footboard = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.96, 1.36), bedWoodMat);
+  footboard.position.set(1.18, 0.48, 0);
+  bedGroup.add(headboard, footboard);
+
+  // Mattress + tucked navy blanket/duvet
   const mattress = new THREE.Mesh(
-    new THREE.BoxGeometry(2.15, 0.22, 1.18),
-    new THREE.MeshStandardMaterial({ color: 0x29466e, roughness: 0.9 }),
+    new THREE.BoxGeometry(2.22, 0.22, 1.2),
+    new THREE.MeshStandardMaterial({ color: 0x233b5c, roughness: 0.92 }),
   );
-  mattress.position.y = 0.66;
+  mattress.position.y = 0.67;
+  const duvet = new THREE.Mesh(
+    new THREE.BoxGeometry(1.56, 0.24, 1.24),
+    new THREE.MeshStandardMaterial({ color: 0x2c4b73, roughness: 0.92 }),
+  );
+  duvet.position.set(0.32, 0.69, 0);
+  // Soft rounded matte cream pillow (zero bloom!)
   const pillow = new THREE.Mesh(
-    new THREE.BoxGeometry(0.52, 0.14, 0.85),
-    new THREE.MeshStandardMaterial({ color: 0xf4ebd7, roughness: 0.85 }),
+    new THREE.CapsuleGeometry(0.12, 0.68, 8, 14),
+    new THREE.MeshStandardMaterial({ color: 0xcfc7b6, roughness: 0.94 }),
   );
-  pillow.position.set(-0.7, 0.82, 0);
-  // Sleeping orange tabby cat curled on the bed
-  const catMat = new THREE.MeshStandardMaterial({ color: 0xe69545, roughness: 0.82 });
-  const catBody = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.22, 0.34), catMat);
-  catBody.position.set(0.32, 0.86, 0.05);
-  const catHead = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 0.24), catMat);
-  catHead.position.set(0.66, 0.92, 0.05);
-  bedGroup.add(bedFrame, mattress, pillow, catBody, catHead);
+  pillow.rotation.x = Math.PI / 2;
+  pillow.scale.set(1.4, 1.0, 0.72);
+  pillow.position.set(-0.78, 0.84, 0);
+
+  // Detailed sleeping orange tabby cat (rounded body, head, two pointed ears & curled tail!)
+  const catMat = new THREE.MeshStandardMaterial({ color: 0xd9863b, roughness: 0.86 });
+  const catBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.34, 8, 12), catMat);
+  catBody.rotation.z = Math.PI / 2;
+  catBody.position.set(0.28, 0.91, 0.05);
+  const catHead = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), catMat);
+  catHead.position.set(0.58, 0.96, 0.05);
+  const earGeo = new THREE.ConeGeometry(0.055, 0.12, 4);
+  const earL = new THREE.Mesh(earGeo, catMat);
+  earL.position.set(0.56, 1.1, -0.02);
+  const earR = new THREE.Mesh(earGeo, catMat);
+  earR.position.set(0.56, 1.1, 0.12);
+  const catTail = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.032, 8, 16, Math.PI * 1.1), catMat);
+  catTail.rotation.x = Math.PI / 2;
+  catTail.position.set(0.05, 0.84, 0.1);
+  bedGroup.add(mattress, duvet, pillow, catBody, catHead, earL, earR, catTail);
   group.add(bedGroup);
 
-  // Potted monstera plant in cream planter on left side of desk
+  // Potted monstera plant in matte stoneware planter (never blows out!)
   const planter = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.36, 0.28, 0.56, 14),
-    new THREE.MeshStandardMaterial({ color: 0xf4ebd7, roughness: 0.45 }),
+    new THREE.CylinderGeometry(0.36, 0.28, 0.56, 16),
+    new THREE.MeshStandardMaterial({ color: 0xcbc2b0, roughness: 0.88 }),
   );
   planter.position.set(-3.75, 0.28, -4.1);
   group.add(planter);
@@ -695,24 +792,24 @@ export function buildStudioRoomWithMonitor(
   laptopDisp.rotation.x = -0.18;
   deskGroup.add(laptopBase, laptopLid, laptopDisp);
 
-  // Warm brass desk lamp on far left of desk
-  const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.04, 12), assets.darkSteelMat);
+  // Soft, dull warm brass desk lamp on far left of desk (no blinding flare!)
+  const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.04, 14), assets.darkSteelMat);
   lampBase.position.set(-2.25, 1.14, -0.14);
   const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.96, 8), assets.darkSteelMat);
   lampStem.position.set(-2.25, 1.62, -0.14);
   const lampShade = new THREE.Mesh(
-    new THREE.BoxGeometry(0.38, 0.18, 0.24),
+    new THREE.CylinderGeometry(0.14, 0.24, 0.22, 18),
     new THREE.MeshStandardMaterial({
-      color: 0xf6c959,
-      emissive: 0xffc864,
-      emissiveIntensity: 0.9,
-      roughness: 0.4,
+      color: 0xd9a74a,
+      emissive: 0xc98a2e,
+      emissiveIntensity: 0.28,
+      roughness: 0.65,
     }),
   );
   lampShade.position.set(-2.25, 2.12, -0.14);
   deskGroup.add(lampBase, lampStem, lampShade);
 
-  // Mechanical keyboard, mouse, coffee mug, headphone stand
+  // Mechanical keyboard, mouse, PROPER Ceramic Coffee Mug with C-handle & coffee, headphone stand
   const kb = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.04, 0.34), assets.darkSteelMat);
   kb.position.set(0.12, 1.14, 0.26);
   const kbGlow = new THREE.Mesh(
@@ -723,24 +820,40 @@ export function buildStudioRoomWithMonitor(
   kbGlow.position.set(0.12, 1.162, 0.26);
   const mouse = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.045, 0.22), assets.darkSteelMat);
   mouse.position.set(0.84, 1.14, 0.27);
-  const mug = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.09, 0.08, 0.21, 14),
-    new THREE.MeshStandardMaterial({ color: 0xf4ebd7, roughness: 0.35 }),
+
+  // Proper Coffee Mug: hollow stoneware body + dark espresso inside + curved C-handle!
+  const mugGroup = new THREE.Group();
+  mugGroup.position.set(1.94, 1.12, 0.16);
+  const mugMat = new THREE.MeshStandardMaterial({ color: 0xcfc5b4, roughness: 0.62 });
+  const mugBody = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.09, 0.23, 20), mugMat);
+  mugBody.position.y = 0.115;
+  const mugRim = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.012, 10, 24), mugMat);
+  mugRim.rotation.x = Math.PI / 2;
+  mugRim.position.y = 0.23;
+  const coffeeDisc = new THREE.Mesh(
+    new THREE.CircleGeometry(0.088, 18),
+    new THREE.MeshStandardMaterial({ color: 0x2b180e, roughness: 0.2 }),
   );
-  mug.position.set(1.94, 1.22, 0.16);
+  coffeeDisc.rotation.x = -Math.PI / 2;
+  coffeeDisc.position.y = 0.225;
+  const mugHandle = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.016, 10, 18, Math.PI * 1.15), mugMat);
+  mugHandle.rotation.z = -Math.PI * 0.56;
+  mugHandle.position.set(0.102, 0.12, 0);
+  mugGroup.add(mugBody, mugRim, coffeeDisc, mugHandle);
+
   const hpStand = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.08, 0.48, 8), assets.darkSteelMat);
-  hpStand.position.set(2.28, 1.36, 0.04);
-  deskGroup.add(kb, kbGlow, mouse, mug, hpStand);
+  hpStand.position.set(2.36, 1.36, 0.04);
+  deskGroup.add(kb, kbGlow, mouse, mugGroup, hpStand);
 
   group.add(deskGroup);
 
-  // Warm cozy studio lighting (brass lamp + monitor ambient glow + ceiling cove)
-  const deskLampLight = new THREE.PointLight(0xffcb7a, 0, 14, 1.6);
-  deskLampLight.position.set(-2.3, 2.0, -3.5);
-  const monitorGlowLight = new THREE.PointLight(0x7cc8ff, 0, 11, 1.8);
-  monitorGlowLight.position.set(0.0, 2.1, -2.9);
-  const ceilingFill = new THREE.PointLight(0xffe7c7, 0, 22, 1.4);
-  ceilingFill.position.set(0, 4.1, -1.8);
+  // Warm, balanced, evenly lit studio lights (whole room clearly visible, soft dull left lamp!)
+  const deskLampLight = new THREE.PointLight(0xffcb80, 0, 10, 1.6);
+  deskLampLight.position.set(-2.3, 1.95, -3.5);
+  const monitorGlowLight = new THREE.PointLight(0xdce8f8, 0, 18, 1.2);
+  monitorGlowLight.position.set(0.0, 2.5, -2.0);
+  const ceilingFill = new THREE.PointLight(0xfff0dc, 0, 28, 1.0);
+  ceilingFill.position.set(0, 4.0, -1.2);
   group.add(deskLampLight, monitorGlowLight, ceilingFill);
 
   return { group, screenMat, screenMesh, roomLights: [deskLampLight, monitorGlowLight, ceilingFill] };

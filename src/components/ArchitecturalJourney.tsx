@@ -523,9 +523,9 @@ export function ArchitecturalJourney({
         composer.addPass(new RenderPassCtor(scene, camera));
         const bloom = new UnrealBloomPassCtor(
           new THREE.Vector2(window.innerWidth, window.innerHeight),
-          0.14,
-          0.45,
-          0.98,
+          0.1,
+          0.4,
+          1.15,
         );
         composer.addPass(bloom);
         afterimagePass = new AfterimagePassCtor(0.0);
@@ -693,11 +693,11 @@ export function ArchitecturalJourney({
           m.emissiveIntensity = 0.12 + nightGarden * 2.2;
         });
 
-        // README.md Studio Room cozy lighting
+        // README.md Studio Room warm, evenly lit cozy lighting (dull left lamp, bright clean room!)
         const inStudio = smoothstep(0.28, 0.40, p) * (1 - smoothstep(0.73, 0.80, p));
-        studio.roomLights[0].intensity = inStudio * 18;
-        studio.roomLights[1].intensity = inStudio * 7;
-        studio.roomLights[2].intensity = inStudio * 14;
+        studio.roomLights[0].intensity = inStudio * 3.8;  // Soft dull warm left desk lamp
+        studio.roomLights[1].intensity = inStudio * 8.5;  // Even front fill so books, clock, bed & plaque are bright & crisp
+        studio.roomLights[2].intensity = inStudio * 12.0; // Warm overhead studio ambient
 
         // Live left-to-right project carousel on the 3D monitor!
         const sf =
