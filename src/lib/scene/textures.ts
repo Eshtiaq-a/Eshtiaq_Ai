@@ -1108,8 +1108,8 @@ export function createMonitorCarouselRenderer(
       ctx.fillText(slide.title.slice(0, 28), x + 42, cardY + 148);
 
       ctx.fillStyle = slide.accent;
-      ctx.font = "700 28px monospace";
-      ctx.fillText(slide.metric, x + 42, cardY + 206);
+      ctx.font = "700 22px monospace";
+      ctx.fillText(slide.metric.slice(0, 46), x + 42, cardY + 202);
 
       ctx.fillStyle = "#cfd8e3";
       ctx.font = "400 23px -apple-system, BlinkMacSystemFont, sans-serif";

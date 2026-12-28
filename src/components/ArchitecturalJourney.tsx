@@ -539,9 +539,9 @@ export function ArchitecturalJourney({
         composer.addPass(new RenderPassCtor(scene, camera));
         const bloom = new UnrealBloomPassCtor(
           new THREE.Vector2(window.innerWidth, window.innerHeight),
-          0.24,
-          0.55,
-          0.86,
+          0.14,
+          0.45,
+          0.98,
         );
         composer.addPass(bloom);
         afterimagePass = new AfterimagePassCtor(0.0);

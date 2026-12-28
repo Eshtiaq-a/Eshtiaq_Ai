@@ -491,12 +491,13 @@ export function buildStudioRoomWithMonitor(
   const floorY = 8.48;
   group.position.set(0, floorY, -6.2);
 
-  // Dark walnut plank floor & deep navy ceiling
+  // Dark walnut plank floor raised +0.06 above concrete slab (zero z-fighting!)
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(11.8, 11.0),
     assets.woodMat,
   );
   floor.rotation.x = -Math.PI / 2;
+  floor.position.y = 0.06;
   floor.receiveShadow = true;
   group.add(floor);
 
