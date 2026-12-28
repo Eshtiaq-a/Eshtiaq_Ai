@@ -1229,7 +1229,7 @@ export function buildLaunchRocket(
   engineSkirt.position.y = 0.25;
   rocketGroup.add(engineSkirt);
 
-  const raptorGlowMat = new THREE.MeshBasicMaterial({ color: 0xeef6ff });
+  const raptorGlowMat = new THREE.MeshBasicMaterial({ color: 0xff942e });
   const raptorGeo = new THREE.CircleGeometry(0.085, 10);
   const addRing = (n: number, rad: number) => {
     for (let i = 0; i < n; i++) {
@@ -1256,11 +1256,12 @@ export function buildLaunchRocket(
   engineLight.position.set(0, -2.0, 0);
   rocketGroup.add(engineLight);
 
-  // Billowing white/amber water-deluge launch exhaust steam clouds bursting sideways!
+  // Fire-lit warm amber-orange rocket launch exhaust smoke clouds bursting sideways!
   const smokeSprites: Array<{ mesh: ThreeNS.Mesh; dirX: number; dirZ: number; seed: number }> = [];
   for (let i = 0; i < 22; i++) {
     const sm = new THREE.MeshBasicMaterial({
       map: cloudTex,
+      color: 0xffa452,
       transparent: true,
       opacity: 0,
       depthWrite: false,
@@ -1347,7 +1348,7 @@ export function buildRealisticEarth(THREE: THREE): {
   cloudMesh.rotation.copy(earthSphere.rotation);
   earthGroup.add(cloudMesh);
 
-  // Intense electric cyan-blue Fresnel Rayleigh atmosphere limb (matching orbital refs!)
+  // Delicate, razor-thin realistic optical blue Rayleigh atmosphere limb (no thick white line!)
   const atmoUniforms = { uOpacity: { value: 0 } };
   const atmoMat = new THREE.ShaderMaterial({
     uniforms: atmoUniforms,
@@ -1370,15 +1371,15 @@ export function buildRealisticEarth(THREE: THREE): {
       varying vec3 vNormal;
       varying vec3 vViewDir;
       void main() {
-        float rim = pow(clamp(0.77 - dot(vNormal, vViewDir), 0.0, 1.0), 3.4);
-        vec3 deepBlue = vec3(0.10, 0.48, 0.99);
-        vec3 cyanEdge = vec3(0.62, 0.90, 1.0);
-        vec3 col = mix(deepBlue, cyanEdge, rim);
-        gl_FragColor = vec4(col, rim * uOpacity * 2.1);
+        float rim = pow(clamp(0.68 - dot(vNormal, vViewDir), 0.0, 1.0), 5.6);
+        vec3 deepBlue = vec3(0.06, 0.34, 0.92);
+        vec3 softSky = vec3(0.28, 0.64, 0.98);
+        vec3 col = mix(deepBlue, softSky, rim);
+        gl_FragColor = vec4(col, rim * uOpacity * 0.92);
       }
     `,
   });
-  earthGroup.add(new THREE.Mesh(new THREE.SphereGeometry(129.0, 72, 54), atmoMat));
+  earthGroup.add(new THREE.Mesh(new THREE.SphereGeometry(124.2, 72, 54), atmoMat));
 
   // Real cratered crescent Moon hovering above the Earth limb (Image 5!)
   const moonMat = new THREE.MeshStandardMaterial({
