@@ -31,6 +31,7 @@ import {
   applyFoliageSubsurfaceScattering,
   createColorGradingShader,
   createGpuParticles,
+  createMilkyWayNebulaField,
   createMilkyWayStarfield,
   createRaptorPlumeMaterial,
   createSpaceTravelStreaks,
@@ -474,7 +475,7 @@ export function ArchitecturalJourney({
       const tower = buildModernTower(THREE, assets);
       scene.add(tower);
 
-      const studio = buildStudioRoomWithMonitor(THREE, assets, carousel.texture, roomTex);
+      const studio = buildStudioRoomWithMonitor(THREE, assets, carousel.texture, roomTex, cloudTex);
       scene.add(studio.group);
 
       const raptorPlume = createRaptorPlumeMaterial(THREE);
@@ -485,11 +486,13 @@ export function ArchitecturalJourney({
       scene.add(earth.earthGroup);
       cleanups.push(() => earth.disposeTextures());
 
-      // ── Milky Way Galactic Band + 3,400 Pinpoint Spectral Stars + Continuous Space-Travel Streaks
+      // ── Milky Way Galactic Band + 3,400 Pinpoint Spectral Stars + Continuous Space-Travel Streaks & 3D Nebulae
       const starfield = createMilkyWayStarfield(THREE);
       scene.add(starfield.group);
-      const spaceStreaks = createSpaceTravelStreaks(THREE, 180);
+      const spaceStreaks = createSpaceTravelStreaks(THREE, 240);
       scene.add(spaceStreaks.lines);
+      const milkyWayField = createMilkyWayNebulaField(THREE, cloudTex, 56);
+      scene.add(milkyWayField.group);
 
       // Layered atmospheric clouds
       const cloudSprites: Array<{ mesh: import("three").Mesh; baseX: number; speed: number; high: boolean }> = [];
@@ -625,7 +628,7 @@ export function ArchitecturalJourney({
         canvas.removeEventListener("click", onCanvasClick);
       });
 
-      const applyWorldState = (p: number, elapsed: number) => {
+      const applyWorldState = (p: number, elapsed: number, spaceFlightTime: number) => {
         let top: [number, number, number];
         let mid: [number, number, number];
         let hor: [number, number, number];
@@ -696,11 +699,31 @@ export function ArchitecturalJourney({
           m.emissiveIntensity = 0.12 + nightGarden * 2.2;
         });
 
-        // README.md Studio Room warm, evenly lit cozy lighting (dull left lamp, bright clean room!)
+        // README.md Studio Room warm, evenly lit cozy lighting + rising coffee mug steam + sleeping cat breathing & slow tail swing!
         const inStudio = smoothstep(0.28, 0.40, p) * (1 - smoothstep(0.73, 0.80, p));
         studio.roomLights[0].intensity = inStudio * 3.8;  // Soft dull warm left desk lamp
         studio.roomLights[1].intensity = inStudio * 8.5;  // Even front fill so books, clock, bed & plaque are bright & crisp
         studio.roomLights[2].intensity = inStudio * 12.0; // Warm overhead studio ambient
+
+        // Animated rising coffee mug steam/fog wisps
+        studio.steamSprites.forEach((sp, idx) => {
+          const cycle = (elapsed * 0.28 + idx / studio.steamSprites.length) % 1;
+          const mat = sp.mesh.material as import("three").MeshBasicMaterial;
+          mat.opacity = Math.sin(cycle * Math.PI) * 0.34 * inStudio;
+          sp.mesh.position.set(
+            Math.sin(elapsed * 1.4 + sp.seed) * 0.038 * (0.4 + cycle),
+            0.24 + cycle * 0.56,
+            Math.cos(elapsed * 1.1 + sp.seed) * 0.025,
+          );
+          const sc = 0.72 + cycle * 0.92;
+          sp.mesh.scale.set(sc, sc * 1.15, 1);
+          sp.mesh.rotation.z = elapsed * 0.25 + sp.seed;
+        });
+
+        // Peaceful sleeping cat gentle breathing & slow rhythmic tail swing!
+        studio.catBody.scale.y = 1 + Math.sin(elapsed * 1.35) * 0.032;
+        studio.catTailPivot.rotation.y = Math.sin(elapsed * 1.1) * 0.34;
+        studio.catTailPivot.rotation.z = Math.sin(elapsed * 0.85) * 0.12;
 
         // Live left-to-right project carousel on the 3D monitor!
         const sf =
@@ -708,21 +731,29 @@ export function ArchitecturalJourney({
         carousel.render(sf, monitorHoveredRef.current);
 
         // Milky Way galactic band, 3,400 spectral stars & Real 2K NASA Blue Marble Earth + Moon
+        // After 2.5–5.5s in space (surpassing Earth's gravity!), Earth recedes downward & behind
+        // while Starship flies continuously through the luminous 3D Milky Way galaxy!
+        const milkyWayJourney = smoothstep(2.5, 5.8, spaceFlightTime);
         const starVis = smoothstep(0.22, 0.34, p);
         starfield.starUniforms.uOpacity.value = starVis * (p > 0.86 ? 1.0 : 0.72);
         starfield.starUniforms.uTime.value = elapsed;
-        starfield.mwUniforms.uOpacity.value = smoothstep(0.84, 0.96, p) * 0.95;
+        starfield.mwUniforms.uOpacity.value = smoothstep(0.84, 0.95, p) * (0.78 + milkyWayJourney * 0.55);
 
         // Keep Earth & curvature 100% HIDDEN at ground level & low altitude!
-        // Only reveal curved 2K NASA Earth + atmosphere once Starship climbs >50-60km into outer space (p >= 0.925)!
-        const earthVis = smoothstep(0.925, 0.975, p);
+        // Reveal curved 2K NASA Earth once Starship climbs >50-60km (p >= 0.925), then smoothly
+        // recede Earth below & behind after ~3s as Starship escapes gravity into the Milky Way!
+        const earthVis = smoothstep(0.925, 0.97, p) * (1 - milkyWayJourney * 0.88);
         earth.earthGroup.visible = earthVis > 0.005;
-        earth.earthGroup.position.set(0, -24, -158);
+        earth.earthGroup.position.set(
+          0,
+          lerp(-24, -128, milkyWayJourney),
+          lerp(-158, -255, milkyWayJourney),
+        );
         earth.earthMat.opacity = earthVis;
         earth.cloudMat.opacity = earthVis * 0.88;
-        earth.moonMat.opacity = smoothstep(0.94, 0.985, p);
+        earth.moonMat.opacity = smoothstep(0.94, 0.985, p) * (1 - milkyWayJourney * 0.55);
         earth.atmoUniforms.uOpacity.value = earthVis;
-        spaceSun.intensity = earthVis * 3.1;
+        spaceSun.intensity = smoothstep(0.925, 0.97, p) * 3.1;
 
         // Atmospheric clouds
         const highCloudOp = smoothstep(0.84, 0.89, p) * (1 - smoothstep(0.92, 0.96, p));
@@ -733,27 +764,28 @@ export function ArchitecturalJourney({
             : lowCloudOp;
         });
 
-        // SpaceX Starship + Super Heavy ground liftoff (y = 0 -> 96+) & continuous outer-space flight!
+        // SpaceX Starship + Super Heavy ground liftoff (y = 0 -> 86+) & continuous outer-space flight!
         const ignition = smoothstep(0.82, 0.85, p);
         const launchT = smoothstep(0.84, 1.0, p);
         const spaceCruise = smoothstep(0.935, 1.0, p);
-        const rocketAltitude = Math.pow(launchT, 1.55) * 90.0;
-        const rumble = ignition * (1 - launchT) * 0.08;
+        const rocketAltitude = Math.pow(launchT, 1.55) * 84.0;
+        const rumble = ignition * (1 - launchT) * 0.08 + spaceCruise * 0.025;
 
-        // Interactive chase-cam orbital flight (glides up from bottom-center like Manoj's plane!)
-        const cursorDriftX = spaceCruise * pointer.x * 3.2;
-        const cursorDriftY = spaceCruise * (-pointer.y * 1.4 + Math.sin(elapsed * 1.6) * 0.45);
-        const forwardGlideZ = spaceCruise * -2.0;
+        // Immersive chase-cam flight framed cleanly in the LOWER HALF (like riding behind Manoj's plane!)
+        // so "Let's take off" & buttons stay completely unobstructed while you fly WITH Starship into the Milky Way!
+        const cursorDriftX = spaceCruise * pointer.x * 3.4;
+        const cursorDriftY = spaceCruise * (-pointer.y * 1.45 + Math.sin(elapsed * 1.7) * 0.35);
+        const forwardGlideZ = spaceCruise * 11.5;
 
         launch.rocketGroup.position.set(
           Math.sin(elapsed * 42) * rumble + cursorDriftX,
-          1.35 + rocketAltitude + cursorDriftY - spaceCruise * 1.5,
+          1.35 + rocketAltitude + cursorDriftY + spaceCruise * 1.2,
           Math.cos(elapsed * 37) * rumble + forwardGlideZ,
         );
-        // Pitch forward into orbital horizon (over-the-tail chase-cam!) + real-time cursor roll/bank
-        launch.rocketGroup.rotation.x = -spaceCruise * 0.92 + spaceCruise * pointer.y * 0.16;
-        launch.rocketGroup.rotation.z = -(launchT * (1 - spaceCruise) * 0.22) - spaceCruise * pointer.x * 0.34;
-        launch.rocketGroup.rotation.y = spaceCruise * pointer.x * 0.18;
+        // Pitch forward (-73 deg) directly into the Milky Way horizon + real-time cursor roll/bank
+        launch.rocketGroup.rotation.x = -spaceCruise * 1.28 + spaceCruise * pointer.y * 0.18;
+        launch.rocketGroup.rotation.z = -(launchT * (1 - spaceCruise) * 0.22) - spaceCruise * pointer.x * 0.38;
+        launch.rocketGroup.rotation.y = spaceCruise * pointer.x * 0.22;
 
         // Real GLSL turbulent Methalox 33-Raptor exhaust plume!
         raptorPlume.uniforms.uTime.value = elapsed;
@@ -797,6 +829,7 @@ export function ArchitecturalJourney({
 
       let smoothedP = progressRef.current;
       let elapsed = 0;
+      let spaceFlightTime = 0;
       let last = performance.now();
       const tmpPos = new THREE.Vector3();
       const tmpLook = new THREE.Vector3();
@@ -838,6 +871,11 @@ export function ArchitecturalJourney({
 
         if (!pausedRef.current) {
           elapsed += dt;
+          if (clamped >= 0.92) {
+            spaceFlightTime = Math.min(20, spaceFlightTime + dt);
+          } else if (clamped < 0.88) {
+            spaceFlightTime = Math.max(0, spaceFlightTime - dt * 4.5);
+          }
           gpuParticles.uniforms.uTime.value = elapsed;
           treeGroups.forEach((tg, i) => {
             tg.rotation.z = Math.sin(elapsed * 0.9 + i * 1.3) * 0.014;
@@ -847,20 +885,24 @@ export function ArchitecturalJourney({
           });
           earth.earthGroup.rotation.y = elapsed * 0.012;
           earth.cloudMesh.rotation.y = elapsed * 0.018;
-          // Continuous outer-space star-streak flight until user scrolls past or back!
-          const streakOp = smoothstep(0.90, 0.96, clamped) * 0.88;
-          spaceStreaks.update(dt, streakOp, pointer.x, pointer.y);
-          starfield.group.rotation.z = elapsed * 0.004;
+          // Continuous outer-space Milky Way fly-through (nebulae + star streaks streaming past Starship!)
+          const milkyWayRamp = smoothstep(2.0, 5.0, spaceFlightTime);
+          const streakOp = smoothstep(0.90, 0.96, clamped) * (0.65 + milkyWayRamp * 0.35);
+          const nebulaIntensity = smoothstep(0.91, 0.97, clamped) * (0.28 + milkyWayRamp * 0.95);
+          spaceStreaks.update(dt * (1 + milkyWayRamp * 0.45), streakOp, pointer.x, pointer.y);
+          milkyWayField.update(dt, nebulaIntensity, pointer.x, pointer.y);
+          starfield.group.rotation.z = elapsed * 0.008;
         } else {
           spaceStreaks.update(0, 0, 0, 0);
+          milkyWayField.update(0, 0, 0, 0);
         }
 
-        applyWorldState(clamped, elapsed);
+        applyWorldState(clamped, elapsed, spaceFlightTime);
         if (composer) composer.render();
         else renderer.render(scene, camera);
       };
 
-      applyWorldState(progressRef.current, 0);
+      applyWorldState(progressRef.current, 0, 0);
       sampleCam(progressRef.current, tmpPos, tmpLook);
       camera.position.copy(tmpPos);
       camera.lookAt(tmpLook);
@@ -1038,7 +1080,7 @@ export function ArchitecturalJourney({
           <h2 className="journey-takeoff-title">
             Let&apos;s take <em>off</em>
           </h2>
-          <p className="journey-takeoff-sub">Open to new opportunities · Move cursor to steer the rocket</p>
+          <p className="journey-takeoff-sub">Open to new opportunities</p>
           <div className="journey-finale-actions">
             <a
               className="btn btn-primary"
