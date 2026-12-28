@@ -550,10 +550,10 @@ export function ArchitecturalJourney({
         { t: 0.45, pos: [0.0, 10.62, -4.6], look: [0.0, 10.58, -10.0] }, // 05 Full desk, plaque, laptop, shelves & cat
         { t: 0.50, pos: [0.0, 10.56, -6.35], look: [0.0, 10.56, -10.0] }, // 05 Monitor close-up (clickable!)
         { t: 0.72, pos: [0.0, 10.56, -6.35], look: [0.0, 10.56, -10.0] }, // 05 Hold steady across L->R projects
-        { t: 0.79, pos: [4.2, 14.5, 5.5], look: [0.0, 21.0, -6.2] },    // 06 Pulling out & rising to rooftop
-        { t: 0.84, pos: [14.5, 32.5, 17.5], look: [0.0, 32.0, -6.2] },  // 06-07 Starship + Mechazilla on launchpad
-        { t: 0.91, pos: [6.0, 62.0, 20.0], look: [0.0, 60.0, -6.2] },   // 07 Liftoff rising through clouds
-        { t: 1.0, pos: [0.0, 102.0, 18.0], look: [0.0, 94.0, -16.0] },  // 08 Centered over-the-tail chase-cam over NASA Earth!
+        { t: 0.78, pos: [14.5, 11.5, -14.0], look: [0.0, 9.0, -44.0] },  // 06 Gliding past the tower to the ground launchpad behind it
+        { t: 0.84, pos: [15.5, 9.5, -21.5], look: [0.0, 10.0, -44.0] },  // 06-07 Ground-level Starbase launchpad (y = 0, z = -44)
+        { t: 0.91, pos: [8.0, 48.0, -18.0], look: [0.0, 50.0, -44.0] },  // 07 Liftoff ascending through clouds into upper stratosphere
+        { t: 1.0, pos: [0.0, 104.0, -18.0], look: [0.0, 96.0, -52.0] },  // 08 Outer space (>60km): chase-cam Starship over curved NASA Earth!
       ];
 
       const sampleCam = (p: number, outPos: import("three").Vector3, outLook: import("three").Vector3) => {
@@ -713,15 +713,19 @@ export function ArchitecturalJourney({
         starfield.starUniforms.uTime.value = elapsed;
         starfield.mwUniforms.uOpacity.value = smoothstep(0.84, 0.96, p) * 0.95;
 
-        const earthVis = smoothstep(0.84, 0.95, p);
+        // Keep Earth & curvature 100% HIDDEN at ground level & low altitude!
+        // Only reveal curved 2K NASA Earth + atmosphere once Starship climbs >50-60km into outer space (p >= 0.925)!
+        const earthVis = smoothstep(0.925, 0.975, p);
+        earth.earthGroup.visible = earthVis > 0.005;
+        earth.earthGroup.position.set(0, -24, -158);
         earth.earthMat.opacity = earthVis;
         earth.cloudMat.opacity = earthVis * 0.88;
-        earth.moonMat.opacity = smoothstep(0.88, 0.97, p);
+        earth.moonMat.opacity = smoothstep(0.94, 0.985, p);
         earth.atmoUniforms.uOpacity.value = earthVis;
         spaceSun.intensity = earthVis * 3.1;
 
         // Atmospheric clouds
-        const highCloudOp = smoothstep(0.78, 0.87, p) * (1 - smoothstep(0.92, 0.985, p));
+        const highCloudOp = smoothstep(0.84, 0.89, p) * (1 - smoothstep(0.92, 0.96, p));
         const lowCloudOp = (1 - smoothstep(0.24, 0.36, p)) * 0.72;
         cloudSprites.forEach((c) => {
           (c.mesh.material as import("three").MeshBasicMaterial).opacity = c.high
@@ -729,11 +733,11 @@ export function ArchitecturalJourney({
             : lowCloudOp;
         });
 
-        // SpaceX Starship + Super Heavy ignition, Mechazilla liftoff & continuous orbital flight!
-        const ignition = smoothstep(0.81, 0.85, p);
-        const launchT = smoothstep(0.835, 1.0, p);
-        const spaceCruise = smoothstep(0.93, 1.0, p);
-        const rocketAltitude = Math.pow(launchT, 1.6) * 65.0;
+        // SpaceX Starship + Super Heavy ground liftoff (y = 0 -> 96+) & continuous outer-space flight!
+        const ignition = smoothstep(0.82, 0.85, p);
+        const launchT = smoothstep(0.84, 1.0, p);
+        const spaceCruise = smoothstep(0.935, 1.0, p);
+        const rocketAltitude = Math.pow(launchT, 1.55) * 90.0;
         const rumble = ignition * (1 - launchT) * 0.08;
 
         // Interactive chase-cam orbital flight (glides up from bottom-center like Manoj's plane!)
@@ -743,7 +747,7 @@ export function ArchitecturalJourney({
 
         launch.rocketGroup.position.set(
           Math.sin(elapsed * 42) * rumble + cursorDriftX,
-          0.7 + rocketAltitude + cursorDriftY - spaceCruise * 1.5,
+          1.35 + rocketAltitude + cursorDriftY - spaceCruise * 1.5,
           Math.cos(elapsed * 37) * rumble + forwardGlideZ,
         );
         // Pitch forward into orbital horizon (over-the-tail chase-cam!) + real-time cursor roll/bank
@@ -1015,12 +1019,12 @@ export function ArchitecturalJourney({
           </div>
         ) : null}
 
-        {/* ACT 06-07: Rooftop Launchpad */}
+        {/* ACT 06-07: Ground-Level Orbital Launchpad */}
         <div
           className="journey-chapter journey-top-caption"
           style={{ opacity: opLaunchpad, pointerEvents: "none" }}
         >
-          <span className="journey-eyebrow">Rooftop Launchpad · T-0</span>
+          <span className="journey-eyebrow">Orbital Launch Complex · T-0</span>
           <h2 className="journey-statement">
             Cleared for <em>liftoff.</em>
           </h2>
