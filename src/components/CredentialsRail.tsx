@@ -19,7 +19,7 @@ export const CREDENTIALS: ReadonlyArray<CredentialItem> = [
     category: "milestone",
     title: "International AI Builders Congress 2026 — Finalist",
     organization: "Team Lead & Full-Stack · CommerceSphere AI",
-    detail: "Selected from 1,111 teams into 450 finalists",
+    detail: "Selected from 1,111 teams into Top 450 finalists",
     date: "2026",
   },
   {
@@ -27,7 +27,7 @@ export const CREDENTIALS: ReadonlyArray<CredentialItem> = [
     category: "milestone",
     title: "SpaceXAI Grok Bot Hackathon",
     organization: "DevChangeMakers · Dhaka",
-    detail: "Built verifiable pay-per-call AI agent gateway with Stripe MPP",
+    detail: "Built verifiable pay-per-call AI agent gateway with Ed25519 + Stripe MPP",
     date: "Nov 2026",
   },
   {
@@ -35,7 +35,7 @@ export const CREDENTIALS: ReadonlyArray<CredentialItem> = [
     category: "milestone",
     title: "DIU Data Science & Marketing Clubs",
     organization: "Daffodil International University",
-    detail: "Organizing student tech events, workshops, and team coordination",
+    detail: "Organizing student tech events, workshops, and engineering teams",
     date: "2026",
   },
   {
@@ -47,30 +47,6 @@ export const CREDENTIALS: ReadonlyArray<CredentialItem> = [
     date: "Dec 2026",
   },
   {
-    id: "openai-ai-foundations",
-    category: "certification",
-    title: "AI Foundations",
-    organization: "OpenAI",
-    detail: "Credential ID 201293611",
-    date: "Nov 2026",
-  },
-  {
-    id: "microsoft-linkedin-genai",
-    category: "certification",
-    title: "Career Essentials in Generative AI",
-    organization: "Microsoft & LinkedIn",
-    detail: "Prompt Engineering & GenAI",
-    date: "Sep 2026",
-  },
-  {
-    id: "google-responsible-ai-cloud",
-    category: "certification",
-    title: "Responsible AI with Google Cloud",
-    organization: "Google",
-    detail: "Applied AI Principles",
-    date: "Sep 2026",
-  },
-  {
     id: "nasa-arset-remote-sensing",
     category: "certification",
     title: "Fundamentals of Remote Sensing",
@@ -79,12 +55,12 @@ export const CREDENTIALS: ReadonlyArray<CredentialItem> = [
     date: "Sep 2026",
   },
   {
-    id: "google-intro-responsible-ai",
+    id: "openai-ai-foundations",
     category: "certification",
-    title: "Introduction to Responsible AI",
-    organization: "Google",
-    detail: "AI Safety & Governance",
-    date: "Aug 2026",
+    title: "AI Foundations",
+    organization: "OpenAI",
+    detail: "Credential ID 201293611",
+    date: "Nov 2026",
   },
 ];
 
