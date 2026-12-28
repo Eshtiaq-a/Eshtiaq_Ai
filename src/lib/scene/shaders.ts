@@ -350,8 +350,8 @@ export function createRaptorPlumeMaterial(THREE: THREE) {
     uniforms,
     transparent: true,
     depthWrite: false,
-    side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
+    side: THREE.FrontSide,
+    blending: THREE.NormalBlending,
     vertexShader: `
       varying vec2 vUv;
       varying vec3 vNormal;
@@ -409,16 +409,18 @@ export function createRaptorPlumeMaterial(THREE: THREE) {
         float edge = pow(abs(dot(vNormal, vViewDir)), 0.72);
         float verticalFade = smoothstep(0.0, 0.42, y) * smoothstep(1.0, 0.92, y);
 
-        // Methalox color ramp: violet-blue at nozzles -> blinding peach-white -> warm orange tail
-        vec3 methaneViolet = vec3(0.56, 0.62, 1.0);
-        vec3 blindingCore = vec3(1.0, 0.94, 0.86);
-        vec3 peachFlame = vec3(1.0, 0.56, 0.34);
+        // Realistic fiery orange-gold rocket exhaust (deep orange outer flame -> incandescent amber -> golden Mach diamonds)
+        // Never blows out to solid white!
+        vec3 deepOrange = vec3(0.90, 0.22, 0.02);
+        vec3 richOrange = vec3(1.0, 0.48, 0.06);
+        vec3 goldenCore = vec3(1.0, 0.80, 0.28);
 
-        vec3 col = mix(peachFlame, blindingCore, smoothstep(0.18, 0.82, y * 0.75 + turb * 0.45));
-        col = mix(col, methaneViolet, smoothstep(0.68, 0.97, y) * (0.65 - edge * 0.35));
-        col *= (0.85 + diamonds * 0.55);
+        float heat = smoothstep(0.12, 0.86, y * 0.72 + turb * 0.38) * edge;
+        vec3 col = mix(deepOrange, richOrange, smoothstep(0.08, 0.55, y * 0.7 + turb * 0.45));
+        col = mix(col, goldenCore, clamp(heat * (0.65 + diamonds * 0.35), 0.0, 0.88));
+        col *= (0.72 + diamonds * 0.32);
 
-        float alpha = clamp(edge * verticalFade * (0.48 + turb * 0.82) * uOpacity, 0.0, 1.0);
+        float alpha = clamp(edge * verticalFade * (0.52 + turb * 0.72) * uOpacity, 0.0, 0.94);
         gl_FragColor = vec4(col, alpha);
       }
     `,
@@ -570,7 +572,7 @@ export function createMilkyWayStarfield(THREE: THREE) {
         vTwinkle = 0.78 + 0.22 * sin(uTime * 1.9 + aPhase);
         vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
         gl_Position = projectionMatrix * mvPos;
-        gl_PointSize = clamp(aSize * uPixelRatio, 1.0, 5.5);
+        gl_PointSize = clamp(aSize * uPixelRatio * 1.35, 1.4, 6.8);
       }
     `,
     fragmentShader: `
@@ -736,9 +738,9 @@ export function createMilkyWayNebulaField(
       x,
       y,
       z,
-      speed: 22 + Math.random() * 24,
-      rotSpeed: (Math.random() - 0.5) * 0.14,
-      baseOpacity: 0.16 + Math.random() * 0.18,
+      speed: 24 + Math.random() * 26,
+      rotSpeed: (Math.random() - 0.5) * 0.12,
+      baseOpacity: 0.055 + Math.random() * 0.075,
     });
   }
 
