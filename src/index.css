@@ -3270,6 +3270,7 @@ main[id] {
   align-items: center;
   text-align: center;
   gap: 14px;
+  background: radial-gradient(circle at 50% 50%, rgba(10, 14, 18, 0.52), transparent 62%);
 }
 
 .journey-eyebrow {
@@ -3639,6 +3640,7 @@ main[id] {
   text-align: center;
   padding-top: calc(var(--nav-h) + 32px);
   gap: 8px;
+  background: linear-gradient(180deg, rgba(10, 14, 22, 0.56) 0%, transparent 45%);
 }
 
 /* Minimal right-side chapter index rail (01..08 inspired by Seijaku) */
