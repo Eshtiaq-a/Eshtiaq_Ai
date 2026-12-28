@@ -3691,13 +3691,15 @@ main[id] {
   background: #fffce1;
 }
 
-/* Deep Space Rocket Finale */
+/* Deep Space Chase-Cam Rocket Finale (centered above Starship like Manoj's plane!) */
 .journey-finale-space {
-  justify-content: center;
-  align-items: flex-start;
-  text-align: left;
-  padding-left: clamp(28px, 7vw, 96px);
-  background: radial-gradient(circle at 25% 50%, rgba(4, 8, 18, 0.58), transparent 60%);
+  justify-content: flex-start;
+  align-items: center;
+  text-align: center;
+  padding-top: calc(var(--nav-h) + clamp(36px, 6vh, 68px));
+  padding-left: 24px;
+  padding-right: 24px;
+  background: radial-gradient(circle at 50% 24%, rgba(3, 6, 16, 0.52), transparent 58%);
 }
 
 .journey-finale-eyebrow-space {

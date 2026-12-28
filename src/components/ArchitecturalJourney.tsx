@@ -549,8 +549,8 @@ export function ArchitecturalJourney({
         { t: 0.72, pos: [0.0, 10.56, -6.35], look: [0.0, 10.56, -10.0] }, // 05 Hold steady across L->R projects
         { t: 0.79, pos: [4.2, 14.5, 5.5], look: [0.0, 21.0, -6.2] },    // 06 Pulling out & rising to rooftop
         { t: 0.84, pos: [14.5, 32.5, 17.5], look: [0.0, 32.0, -6.2] },  // 06-07 Starship + Mechazilla on launchpad
-        { t: 0.91, pos: [16.5, 58.0, 22.0], look: [0.0, 58.5, -6.2] },  // 07 Liftoff through clouds
-        { t: 1.0, pos: [15.0, 95.5, 29.0], look: [-3.2, 95.0, -6.2] },  // 08 Full Starship + 33-Raptor plume over NASA Earth!
+        { t: 0.91, pos: [6.0, 62.0, 20.0], look: [0.0, 60.0, -6.2] },   // 07 Liftoff rising through clouds
+        { t: 1.0, pos: [0.0, 102.0, 18.0], look: [0.0, 94.0, -16.0] },  // 08 Centered over-the-tail chase-cam over NASA Earth!
       ];
 
       const sampleCam = (p: number, outPos: import("three").Vector3, outLook: import("three").Vector3) => {
@@ -733,18 +733,20 @@ export function ArchitecturalJourney({
         const rocketAltitude = Math.pow(launchT, 1.6) * 65.0;
         const rumble = ignition * (1 - launchT) * 0.08;
 
-        // Interactive cursor banking/gliding (like Manoj's plane!) during space flight
-        const cursorDriftX = spaceCruise * pointer.x * 2.6;
-        const cursorDriftY = spaceCruise * (-pointer.y * 1.4 + Math.sin(elapsed * 1.8) * 0.5);
+        // Interactive chase-cam orbital flight (glides up from bottom-center like Manoj's plane!)
+        const cursorDriftX = spaceCruise * pointer.x * 3.2;
+        const cursorDriftY = spaceCruise * (-pointer.y * 1.4 + Math.sin(elapsed * 1.6) * 0.45);
+        const forwardGlideZ = spaceCruise * -2.0;
 
         launch.rocketGroup.position.set(
           Math.sin(elapsed * 42) * rumble + cursorDriftX,
-          0.7 + rocketAltitude + cursorDriftY,
-          Math.cos(elapsed * 37) * rumble,
+          0.7 + rocketAltitude + cursorDriftY - spaceCruise * 1.5,
+          Math.cos(elapsed * 37) * rumble + forwardGlideZ,
         );
-        // Classic Starship pitch-over gravity turn + smooth cursor banking
-        launch.rocketGroup.rotation.z = -launchT * 0.24 - spaceCruise * pointer.x * 0.22;
-        launch.rocketGroup.rotation.x = spaceCruise * pointer.y * 0.14;
+        // Pitch forward into orbital horizon (over-the-tail chase-cam!) + real-time cursor roll/bank
+        launch.rocketGroup.rotation.x = -spaceCruise * 0.92 + spaceCruise * pointer.y * 0.16;
+        launch.rocketGroup.rotation.z = -(launchT * (1 - spaceCruise) * 0.22) - spaceCruise * pointer.x * 0.34;
+        launch.rocketGroup.rotation.y = spaceCruise * pointer.x * 0.18;
 
         // Real GLSL turbulent Methalox 33-Raptor exhaust plume!
         raptorPlume.uniforms.uTime.value = elapsed;

@@ -1131,25 +1131,25 @@ export function buildRealisticEarth(THREE: THREE): {
   const moonMap = load("/textures/moon_1024.jpg", true);
 
   const earthGroup = new THREE.Group();
-  // Positioned so a sweeping curved orbital Earth limb fills the lower viewport cleanly
-  earthGroup.position.set(0, -18, -118);
+  // Centered sweeping orbital Earth horizon spanning edge-to-edge across the lower viewport!
+  earthGroup.position.set(0, -24, -122);
 
   const earthMat = new THREE.MeshPhongMaterial({
     map: dayMap,
     normalMap,
-    normalScale: new THREE.Vector2(1.1, 1.1),
+    normalScale: new THREE.Vector2(1.2, 1.2),
     specularMap,
-    specular: new THREE.Color(0x3a648a),
-    shininess: 18,
+    specular: new THREE.Color(0x4679a8),
+    shininess: 22,
     emissive: new THREE.Color(0xffc778),
     emissiveMap: lightsMap,
-    emissiveIntensity: 0.55,
+    emissiveIntensity: 0.65,
     transparent: true,
     opacity: 0,
   });
-  const earthSphere = new THREE.Mesh(new THREE.SphereGeometry(108, 72, 54), earthMat);
-  // Orient Asia/Pacific/Eurasia sunlit clouds & coastlines cleanly across the horizon
-  earthSphere.rotation.set(0.18, -1.9, 0.08);
+  const earthSphere = new THREE.Mesh(new THREE.SphereGeometry(122, 80, 60), earthMat);
+  // Orient rich sunlit cloud systems, blue oceans & golden city-light terminator cleanly across horizon
+  earthSphere.rotation.set(0.22, -2.05, 0.05);
   earthGroup.add(earthSphere);
 
   // Real NASA swirling satellite cloud layer slightly above surface
@@ -1158,13 +1158,13 @@ export function buildRealisticEarth(THREE: THREE): {
     transparent: true,
     opacity: 0,
     depthWrite: false,
-    roughness: 0.92,
+    roughness: 0.9,
   });
-  const cloudMesh = new THREE.Mesh(new THREE.SphereGeometry(109.2, 64, 48), cloudMat);
+  const cloudMesh = new THREE.Mesh(new THREE.SphereGeometry(123.3, 72, 54), cloudMat);
   cloudMesh.rotation.copy(earthSphere.rotation);
   earthGroup.add(cloudMesh);
 
-  // Intense electric cyan-blue Fresnel Rayleigh atmosphere limb (matching Images 1-4!)
+  // Intense electric cyan-blue Fresnel Rayleigh atmosphere limb (matching orbital refs!)
   const atmoUniforms = { uOpacity: { value: 0 } };
   const atmoMat = new THREE.ShaderMaterial({
     uniforms: atmoUniforms,
@@ -1187,15 +1187,15 @@ export function buildRealisticEarth(THREE: THREE): {
       varying vec3 vNormal;
       varying vec3 vViewDir;
       void main() {
-        float rim = pow(clamp(0.76 - dot(vNormal, vViewDir), 0.0, 1.0), 3.6);
-        vec3 deepBlue = vec3(0.12, 0.48, 0.98);
-        vec3 cyanEdge = vec3(0.58, 0.88, 1.0);
+        float rim = pow(clamp(0.77 - dot(vNormal, vViewDir), 0.0, 1.0), 3.4);
+        vec3 deepBlue = vec3(0.10, 0.48, 0.99);
+        vec3 cyanEdge = vec3(0.62, 0.90, 1.0);
         vec3 col = mix(deepBlue, cyanEdge, rim);
-        gl_FragColor = vec4(col, rim * uOpacity * 1.9);
+        gl_FragColor = vec4(col, rim * uOpacity * 2.1);
       }
     `,
   });
-  earthGroup.add(new THREE.Mesh(new THREE.SphereGeometry(114.6, 64, 48), atmoMat));
+  earthGroup.add(new THREE.Mesh(new THREE.SphereGeometry(129.0, 72, 54), atmoMat));
 
   // Real cratered crescent Moon hovering above the Earth limb (Image 5!)
   const moonMat = new THREE.MeshStandardMaterial({
