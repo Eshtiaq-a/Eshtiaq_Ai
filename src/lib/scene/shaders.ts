@@ -540,26 +540,26 @@ export function createSpaceTravelStreaks(THREE: THREE, count = 180) {
   ];
 
   for (let i = 0; i < count; i++) {
-    // Distribute in a wide cylinder around Starship's orbital flight path (y ≈ 94, z ≈ -44)
+    // Tight, crisp forward-motion speed lines streaming visibly past Starship toward camera!
     const angle = Math.random() * Math.PI * 2;
-    const radius = 5.5 + Math.random() * 34;
+    const radius = 3.2 + Math.random() * 19;
     const x = Math.cos(angle) * radius;
-    const y = 94 + Math.sin(angle) * (radius * 0.65);
-    const z = -155 + Math.random() * 145;
-    const speed = 42 + Math.random() * 58;
-    const len = 3.2 + Math.random() * 7.5;
+    const y = 95 + Math.sin(angle) * (radius * 0.58);
+    const z = -95 + Math.random() * 91;
+    const speed = 78 + Math.random() * 62;
+    const len = 8.5 + Math.random() * 12.0;
     meta.push({ x, y, z, speed, len });
 
     const c = palette[i % palette.length];
     const base = i * 6;
-    // Bright leading head
+    // Crisp bright leading head
     colors[base] = c.r;
     colors[base + 1] = c.g;
     colors[base + 2] = c.b;
-    // Soft faded tail
-    colors[base + 3] = c.r * 0.12;
-    colors[base + 4] = c.g * 0.16;
-    colors[base + 5] = c.b * 0.28;
+    // Soft visible streak tail so forward-motion lines read clearly like aerodynamic speed trails
+    colors[base + 3] = c.r * 0.25;
+    colors[base + 4] = c.g * 0.28;
+    colors[base + 5] = c.b * 0.35;
   }
 
   const geo = new THREE.BufferGeometry();
@@ -584,8 +584,8 @@ export function createSpaceTravelStreaks(THREE: THREE, count = 180) {
     for (let i = 0; i < count; i++) {
       const m = meta[i];
       m.z += m.speed * dt;
-      if (m.z > -10) {
-        m.z = -155 - Math.random() * 25;
+      if (m.z > -4) {
+        m.z = -95 - Math.random() * 16;
       }
       const b = i * 6;
       const sx = m.x - steerX * 2.2;
