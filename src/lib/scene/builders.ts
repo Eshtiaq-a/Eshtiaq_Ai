@@ -884,9 +884,9 @@ export function buildLaunchRocket(
   shipBody.position.y = 12.5;
   rocketGroup.add(shipBody);
 
-  // Black ceramic heat-shield shell covering the front/windward 180 degrees
+  // Black ceramic heat-shield shell covering the windward half, angled so both gleaming stainless & black tiles show!
   const shipTiles = new THREE.Mesh(
-    new THREE.CylinderGeometry(boosterR + 0.014, boosterR + 0.014, 4.42, 32, 1, true, -Math.PI * 0.5, Math.PI),
+    new THREE.CylinderGeometry(boosterR + 0.014, boosterR + 0.014, 4.42, 32, 1, true, Math.PI * 0.15, Math.PI),
     heatShieldMat,
   );
   shipTiles.position.y = 12.5;
@@ -905,7 +905,7 @@ export function buildLaunchRocket(
   rocketGroup.add(noseMesh);
 
   const noseTiles = new THREE.Mesh(
-    new THREE.LatheGeometry(nosePts, 28, -Math.PI * 0.5, Math.PI),
+    new THREE.LatheGeometry(nosePts, 28, Math.PI * 0.15, Math.PI),
     heatShieldMat,
   );
   noseTiles.scale.set(1.016, 1.002, 1.016);

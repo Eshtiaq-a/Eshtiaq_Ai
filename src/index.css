@@ -3646,7 +3646,7 @@ main[id] {
 /* Minimal right-side chapter index rail (01..08 inspired by Seijaku) */
 .journey-chapter-rail {
   position: absolute;
-  right: clamp(14px, 2.2vw, 32px);
+  right: clamp(12px, 2vw, 28px);
   top: 50%;
   transform: translateY(-50%);
   z-index: 7;
@@ -3654,6 +3654,9 @@ main[id] {
   flex-direction: column;
   align-items: flex-end;
   gap: 10px;
+  padding: 12px 10px;
+  border-radius: 16px;
+  background: rgba(10, 14, 22, 0.36);
 }
 
 .chapter-rail-btn {
