@@ -1,4 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+gsap.registerPlugin(ScrollTrigger);
 import {
   Activity,
   ArrowUpRight,
@@ -16,7 +20,6 @@ import {
   RefreshCw,
   Search,
   Server,
-  ShieldCheck,
   Star,
   Terminal,
   Users,
@@ -47,6 +50,8 @@ import { PrivacyPolicyPage, TermsPage } from "./components/LegalPages";
 import { CommandPalette, type CommandPaletteRoute } from "./components/CommandPalette";
 import { CopyButton } from "./components/CopyButton";
 import { TelemetryDrawer } from "./components/TelemetryDrawer";
+import { KineticBand } from "./components/KineticBand";
+import { HeroSection } from "./sections/Hero";
 
 const GITHUB_URL = "https://github.com/Eshtiaq-a";
 const LINKEDIN_URL = "https://www.linkedin.com/in/eshtiaq-ahmad33/";
@@ -601,6 +606,30 @@ function App() {
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
+  // GSAP ScrollTrigger reveals for content sections (safe cleanup via gsap.context)
+  useEffect(() => {
+    if (reduceMotion || route !== "/") return;
+
+    const ctx = gsap.context(() => {
+      document.querySelectorAll<HTMLElement>(".content-section").forEach((section) => {
+        gsap.from(section, {
+          opacity: 0,
+          y: 28,
+          duration: 0.65,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: section,
+            start: "top 88%",
+            once: true,
+          },
+        });
+      });
+    }, mainRef);
+
+    return () => ctx.revert();
+  }, [reduceMotion, route]);
+
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
   }, [route]);
@@ -889,147 +918,15 @@ function App() {
                 exit={reduceMotion ? { opacity: 0 } : { opacity: 0 }}
                 transition={{ duration: 0.2 }}
               >
-                {/* HERO */}
-                <section className="hero section-grid" data-enter>
-                  <div className="hero-copy">
-                    <motion.div
-                      className="eyebrow"
-                      initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.45, ease: EASE_OUT }}
-                    >
-                      <span className="status-dot" aria-hidden="true" />
-                      <span>Building AI systems · Dhaka, Bangladesh</span>
-                    </motion.div>
+                {/* HERO: 3D MODERN GLASS TOWER + KINETIC TYPE */}
+                <HeroSection
+                  onNavigateSection={navigateSection}
+                  onOpenTelemetry={() => setTelemetryOpen(true)}
+                  repoCount={projects.length}
+                />
 
-                    <motion.h1
-                      initial={reduceMotion ? false : { opacity: 0, y: 18 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.55, delay: 0.06, ease: EASE_OUT }}
-                    >
-                      AI software
-                      <br />
-                      built to <em className="serif-accent">ship.</em>
-                    </motion.h1>
-
-                    <motion.p
-                      className="hero-lead"
-                      initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.48, delay: 0.14, ease: EASE_OUT }}
-                    >
-                      Eshtiaq Ahmad — Software Engineering student at Daffodil International University
-                      building AI pipelines, 3D geospatial explorers, and TypeScript web apps in public.
-                    </motion.p>
-
-                    <motion.div
-                      className="hero-facts mono"
-                      initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.48, delay: 0.2, ease: EASE_OUT }}
-                    >
-                      <div>
-                        <strong>22,950+</strong>
-                        <span>shipwrecks mapped</span>
-                      </div>
-                      <div>
-                        <strong>940+</strong>
-                        <span>GitHub commits</span>
-                      </div>
-                      <div>
-                        <strong>Top 450</strong>
-                        <span>of 1,111 AI Congress teams</span>
-                      </div>
-                    </motion.div>
-
-                    <motion.div
-                      className="hero-actions"
-                      initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.48, delay: 0.26, ease: EASE_OUT }}
-                    >
-                      <a
-                        className="btn btn-primary"
-                        href={LINKEDIN_URL}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        Connect on LinkedIn <ArrowUpRight size={16} aria-hidden="true" />
-                      </a>
-                      <a
-                        className="btn btn-surface"
-                        href="#projects"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          navigateSection("projects");
-                        }}
-                      >
-                        View live projects <ArrowUpRight size={16} aria-hidden="true" />
-                      </a>
-                      <CopyButton
-                        value={CONTACT_EMAIL}
-                        label="Copy email"
-                        copiedLabel="Email copied"
-                      />
-                    </motion.div>
-                  </div>
-
-                  <motion.div
-                    className="terminal-wrap"
-                    initial={reduceMotion ? false : { opacity: 0, y: 20, scale: 0.985 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{ duration: 0.6, delay: 0.16, ease: EASE_OUT }}
-                  >
-                    <div className="terminal-card">
-                      <div className="terminal-top">
-                        <span className="terminal-dots" aria-hidden="true">
-                          <i />
-                          <i />
-                          <i />
-                        </span>
-                        <span className="mono">eshtiaq_ahmad.py</span>
-                        <span className="mono">PY 3.12</span>
-                      </div>
-                      <pre>
-                        <code>
-                          <span className="syntax-comment"># eshtiaq_ahmad.py</span>
-                          {"\n\n"}
-                          <span className="syntax-keyword">developer</span> = {"{"}
-                          {"\n"}
-                          {"  "}
-                          <span className="syntax-key">"role"</span>:{" "}
-                          <span className="syntax-string">"Software Engineering Student"</span>,{"\n"}
-                          {"  "}
-                          <span className="syntax-key">"focus"</span>: [
-                          <span className="syntax-string">"AI"</span>,{" "}
-                          <span className="syntax-string">"Data Science"</span>,{" "}
-                          <span className="syntax-string">"Python"</span>],{"\n"}
-                          {"  "}
-                          <span className="syntax-key">"university"</span>:{" "}
-                          <span className="syntax-string">"Daffodil International University"</span>,{"\n"}
-                          {"  "}
-                          <span className="syntax-key">"learning"</span>:{" "}
-                          <span className="syntax-bool">True</span>
-                          {"\n"}
-                          {"}"}
-                        </code>
-                      </pre>
-                      <div className="terminal-bottom mono">
-                        <span className="terminal-live-group">
-                          <i className="terminal-pulse" aria-hidden="true" />
-                          <span>Learning in public · {projects.length || "—"} repos synced</span>
-                        </span>
-                        <button
-                          type="button"
-                          className="terminal-diag-btn mono"
-                          onClick={() => setTelemetryOpen(true)}
-                        >
-                          <ShieldCheck size={12} aria-hidden="true" /> Diagnostics
-                        </button>
-                      </div>
-                    </div>
-                  </motion.div>
-                </section>
+                {/* KINETIC TYPOGRAPHY + STICKER BAND */}
+                <KineticBand />
 
                 {/* SECTION 1: LIVE PROJECTS */}
                 <section id="projects" className="content-section">
