@@ -397,12 +397,12 @@ export function ArchitecturalJourney({
       applyFoliageSubsurfaceScattering(assets.oliveLeafMat, skyUniforms.uSunDir, 0xc9e06c, THREE);
       applyFoliageSubsurfaceScattering(assets.sakuraLeafMat, skyUniforms.uSunDir, 0xffd2de, THREE);
 
-      // ── Lights (Golden-hour sun positioned cleanly in open upper-right sky!)
-      const hemi = new THREE.HemisphereLight(0xfff1dc, 0x3b4432, 0.96);
+      // ── Lights (Front-right 3/4 golden-hour sun so building facade & front rocks are warmly lit!)
+      const hemi = new THREE.HemisphereLight(0xfff3e0, 0x4c5642, 1.22);
       scene.add(hemi);
 
-      const sun = new THREE.DirectionalLight(0xffdfb8, 2.35);
-      sun.position.set(32, 22, -42);
+      const sun = new THREE.DirectionalLight(0xffe3be, 2.25);
+      sun.position.set(26, 34, 28);
       sun.castShadow = true;
       sun.shadow.mapSize.set(2048, 2048);
       sun.shadow.camera.near = 2;
@@ -419,17 +419,17 @@ export function ArchitecturalJourney({
       spaceSun.position.set(60, 95, 45);
       scene.add(spaceSun);
 
-      // Golden-hour sunburst & volumetric god-ray light shafts in open upper-right sky
+      // Soft golden-hour sunburst positioned high in open sky (never washes out right building!)
       const sunFlareMat = new THREE.SpriteMaterial({
         map: sunFlareTex,
         transparent: true,
-        opacity: 0.72,
+        opacity: 0.36,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
       const sunFlare = new THREE.Sprite(sunFlareMat);
-      sunFlare.position.set(28, 21, -46);
-      sunFlare.scale.set(24, 24, 1);
+      sunFlare.position.set(22, 30, -64);
+      sunFlare.scale.set(12, 12, 1);
       scene.add(sunFlare);
 
       const lightShafts = createVolumetricLightShafts(THREE);
@@ -655,7 +655,7 @@ export function ArchitecturalJourney({
           fogHex = k < 0.5 ? "#e6ccb8" : "#b8745a";
           fog.density = lerp(0.008, 0.011, k);
           sun.intensity = lerp(2.25, 1.35, k);
-          sunFlareMat.opacity = lerp(0.88, 0.65, k);
+          sunFlareMat.opacity = lerp(0.36, 0.22, k);
           assets.glassFacadeMat.emissiveIntensity = lerp(0.12, 0.55, k);
         } else if (p < 0.70) {
           const k = smoothstep(0.18, 0.30, p);
@@ -704,7 +704,7 @@ export function ArchitecturalJourney({
             : p < 0.80
               ? lerp(0.18, 0.65, smoothstep(0.70, 0.80, p))
               : lerp(0.65, 0.0, smoothstep(0.80, 0.86, p));
-        lightShafts.uniforms.uOpacity.value = Math.max(0, 1 - smoothstep(0.16, 0.28, p)) * 0.38;
+        lightShafts.uniforms.uOpacity.value = Math.max(0, 1 - smoothstep(0.16, 0.28, p)) * 0.18;
         lightShafts.uniforms.uTime.value = elapsed;
         gpuParticles.uniforms.uOpacity.value = Math.max(0, 1 - smoothstep(0.30, 0.42, p)) * 0.85;
         fog.color.set(fogHex);
@@ -1010,7 +1010,7 @@ export function ArchitecturalJourney({
             <h1 className="journey-name-seijaku">Eshtiaq</h1>
             <p className="seijaku-lead">
               One continuous walk. Through the sunlit garden, into my Floor 08 workspace monitor,
-              and off the rooftop launchpad into orbit.
+              and off the launchpad into deep space.
             </p>
           </div>
           <p className="journey-sub-center mono">
