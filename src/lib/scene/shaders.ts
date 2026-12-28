@@ -674,3 +674,95 @@ export function createSpaceTravelStreaks(THREE: THREE, count = 180) {
 
   return { lines, update };
 }
+
+/**
+ * 3D Volumetric Milky Way Fly-Through Nebula Field:
+ * 52 layered, soft glowing cosmic dust & nebula billboards (golden galactic core,
+ * deep violet-indigo, luminous star-forming cyan-blue, rose nebulae) arranged in a
+ * 3D flight tunnel around Starship. As Starship surpasses Earth's gravity after
+ * liftoff, these nebulae continuously stream past Starship toward the camera so the
+ * user genuinely feels like they are riding WITH the rocket through the Milky Way!
+ */
+export function createMilkyWayNebulaField(
+  THREE: THREE,
+  cloudTex: ThreeNS.Texture,
+  count = 52,
+) {
+  const group = new THREE.Group();
+  const palette = [
+    new THREE.Color(0xffb86c), // warm golden galactic core dust
+    new THREE.Color(0x885cf6), // deep cosmic violet nebula
+    new THREE.Color(0x4ea8ff), // electric star-forming cyan-blue
+    new THREE.Color(0xd9739c), // subtle rose hydrogen-alpha cloud
+    new THREE.Color(0x5268cc), // indigo interstellar cloud
+  ];
+
+  const items: Array<{
+    mesh: ThreeNS.Mesh;
+    mat: ThreeNS.MeshBasicMaterial;
+    x: number;
+    y: number;
+    z: number;
+    speed: number;
+    rotSpeed: number;
+    baseOpacity: number;
+  }> = [];
+
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    // Leave a clear corridor right in front of Starship while surrounding the frame!
+    const radius = 14 + Math.random() * 44;
+    const x = Math.cos(angle) * radius;
+    const y = 94 + Math.sin(angle) * (radius * 0.62);
+    const z = -185 + Math.random() * 172;
+    const size = 24 + Math.random() * 34;
+
+    const mat = new THREE.MeshBasicMaterial({
+      map: cloudTex,
+      color: palette[i % palette.length],
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size * 0.72), mat);
+    mesh.position.set(x, y, z);
+    mesh.rotation.z = Math.random() * Math.PI * 2;
+    group.add(mesh);
+
+    items.push({
+      mesh,
+      mat,
+      x,
+      y,
+      z,
+      speed: 22 + Math.random() * 24,
+      rotSpeed: (Math.random() - 0.5) * 0.14,
+      baseOpacity: 0.16 + Math.random() * 0.18,
+    });
+  }
+
+  const update = (dt: number, intensity: number, steerX: number, steerY: number) => {
+    group.visible = intensity > 0.005;
+    if (!group.visible) return;
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      it.z += it.speed * dt;
+      if (it.z > -12) {
+        it.z = -185 - Math.random() * 24;
+      }
+      it.mesh.rotation.z += it.rotSpeed * dt;
+      // Smooth fade-in at far horizon (-185) and fade-out right before camera (-12)
+      const farFade = Math.min(1, Math.max(0, (it.z + 185) / 38));
+      const nearFade = Math.min(1, Math.max(0, (-12 - it.z) / 22));
+      it.mat.opacity = it.baseOpacity * farFade * nearFade * intensity;
+      it.mesh.position.set(
+        it.x - steerX * 3.4,
+        it.y + steerY * 2.1,
+        it.z,
+      );
+    }
+  };
+
+  return { group, update };
+}
