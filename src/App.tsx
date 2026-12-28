@@ -66,10 +66,10 @@ function Reveal({
   return (
     <motion.div
       className={className}
-      initial={reduceMotion ? false : { opacity: 0, y: 40, scale: 0.985 }}
-      whileInView={reduceMotion ? undefined : { opacity: 1, y: 0, scale: 1 }}
-      viewport={{ once: true, amount: 0.14, margin: "0px 0px -6% 0px" }}
-      transition={{ duration: 0.58, delay, ease: [0.16, 1, 0.3, 1] }}
+      initial={reduceMotion ? false : { opacity: 0, y: 20 }}
+      whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: "some" }}
+      transition={{ duration: 0.45, delay, ease: [0.22, 1, 0.36, 1] }}
     >
       {children}
     </motion.div>
@@ -86,20 +86,22 @@ function ProjectVisual({ type }: { type: PortfolioProject["visual"] }) {
         </div>
         <div className="bar-track">
           <motion.span
-            initial={{ width: 0 }}
-            whileInView={{ width: "72%" }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
+            style={{ width: "72%", transformOrigin: "left" }}
+            initial={{ scaleX: 0 }}
+            whileInView={{ scaleX: 1 }}
+            viewport={{ once: true, amount: "some" }}
+            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
           />
         </div>
         <div className="chart-grid">
           {[24, 46, 34, 68, 51, 82, 72].map((height, i) => (
             <motion.i
               key={i}
-              initial={{ height: 0 }}
-              whileInView={{ height: `${height}%` }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.45, delay: 0.08 + i * 0.04, ease: [0.16, 1, 0.3, 1] }}
+              style={{ height: `${height}%`, transformOrigin: "bottom" }}
+              initial={{ scaleY: 0 }}
+              whileInView={{ scaleY: 1 }}
+              viewport={{ once: true, amount: "some" }}
+              transition={{ duration: 0.42, delay: 0.08 + i * 0.035, ease: [0.22, 1, 0.36, 1] }}
             />
           ))}
         </div>
