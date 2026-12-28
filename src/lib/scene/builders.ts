@@ -1252,14 +1252,15 @@ export function buildLaunchRocket(
 
   const stainlessMat = new THREE.MeshStandardMaterial({
     map: fuselageTex,
-    color: 0xe6eaef,
-    roughness: 0.26,
-    metalness: 0.82,
+    color: 0x9aa3b0,
+    roughness: 0.38,
+    metalness: 0.78,
   });
   const cryoFrostMat = new THREE.MeshStandardMaterial({
-    color: 0xf4f6f9,
-    roughness: 0.52,
-    metalness: 0.22,
+    map: fuselageTex,
+    color: 0x7c8592,
+    roughness: 0.44,
+    metalness: 0.72,
   });
   const heatShieldMat = new THREE.MeshStandardMaterial({
     color: 0x13161b,
@@ -1402,8 +1403,8 @@ export function buildLaunchRocket(
   engineVolCone.position.y = -7.8;
   rocketGroup.add(engineVolCone);
 
-  const engineLight = new THREE.PointLight(0xffa96b, 0, 75, 1.3);
-  engineLight.position.set(0, -2.0, 0);
+  const engineLight = new THREE.PointLight(0xff781c, 0, 42, 1.8);
+  engineLight.position.set(0, -3.2, 0);
   rocketGroup.add(engineLight);
 
   // Fire-lit warm amber-orange rocket launch exhaust smoke clouds bursting sideways!
