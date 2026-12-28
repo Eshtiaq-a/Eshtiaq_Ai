@@ -1,3 +1,8 @@
+import { logger } from "./observability/logger";
+import { withSpan } from "./observability/tracing";
+import { CircuitBreaker } from "./resilience/circuitBreaker";
+import { LoadBalancer } from "./resilience/loadBalancer";
+
 export type ProjectVisual = "stash" | "wreck" | "code";
 
 export type PortfolioProject = {
@@ -15,6 +20,7 @@ export type PortfolioProject = {
   forks?: number;
   topics?: string[];
   updatedAt?: string;
+  pushedAt?: string;
   featured?: boolean;
   score?: number;
   evidence?: string[];
@@ -28,7 +34,7 @@ export type PortfolioPayload = {
 };
 
 const GITHUB_USER = "Eshtiaq-a";
-const GITHUB_CACHE_KEY = `portfolio_github_repos_${GITHUB_USER}_v1`;
+const GITHUB_CACHE_KEY = `portfolio_github_repos_${GITHUB_USER}_v2`;
 const GITHUB_CACHE_TTL_MS = 15 * 60 * 1000;
 
 type CachedProjects = {
@@ -36,102 +42,81 @@ type CachedProjects = {
   fetchedAt: number;
 };
 
-function readCachedLiveGithub(): CachedProjects | null {
-  try {
-    const raw = localStorage.getItem(GITHUB_CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as CachedProjects;
-    if (!Array.isArray(parsed.projects) || typeof parsed.fetchedAt !== "number") return null;
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
-function writeCachedLiveGithub(projects: PortfolioProject[]) {
-  try {
-    const payload: CachedProjects = { projects, fetchedAt: Date.now() };
-    localStorage.setItem(GITHUB_CACHE_KEY, JSON.stringify(payload));
-  } catch {
-    // Ignore quota or privacy-mode storage errors
-  }
-}
-
 const FEATURED: Record<string, Partial<PortfolioProject> & { sortPriority?: number }> = {
-  "stash-money-manager": {
-    title: "Stash — Student Money Manager",
-    tag: "NEXT.JS · TYPESCRIPT · SUPABASE",
-    description:
-      "A student-focused money-management application for tracking daily expenses, setting monthly budgets, and making saving more engaging through a points system.",
-    visual: "stash",
-    details: [
-      "One-tap expense logging for food, transport, shopping, and other categories",
-      "Personal daily limits, monthly budgets, and gamified Stash Points",
-      "Multi-currency support for BDT, USD, INR, and SAR",
-      "Google and GitHub authentication through Supabase",
-      "Built with Next.js, React, TypeScript, Tailwind CSS, Framer Motion, Supabase, and PostgreSQL",
-    ],
-    featured: true,
-    sortPriority: 40,
-  },
   Wrechship: {
-    title: "WrechShip — Maritime Disaster Dataset & Explorer",
-    tag: "PYTHON · GEOSPATIAL DATA · WEB",
+    title: "Wreckship — 3D Maritime Disaster Globe",
+    tag: "THREE.JS · PYTHON · GEOSPATIAL",
     description:
-      "An open-source historical dataset and exploration tool for documented maritime disasters, designed for researchers, developers, and data visualisation work.",
+      "Interactive 3D WebGL globe mapping 22,950+ documented shipwrecks and maritime incidents with category filters, coordinates, and open data exports.",
+    liveUrl: "https://www.wreckship.me/",
     visual: "wreck",
     details: [
-      "5,649 documented shipwreck records with vessel, loss, casualty, and coordinate data",
-      "Structured CSV, JSON, Python, Pandas, mapping, and geospatial analysis workflows",
-      "Supporting scripts for importing, cleaning, validating, and updating data",
-      "A public data-explorer website for browsing the collection",
-    ],
-    featured: true,
-    sortPriority: 30,
-  },
-  "Clear-Cart": {
-    title: "Clear-Cart — Global Discount Finder",
-    tag: "TYPESCRIPT · NEXT.JS · WEB",
-    description:
-      "A platform where you can discover discounted products from many companies around the globe.",
-    liveUrl: "https://www.clearcart.live/",
-    visual: "code",
-    details: [
-      "Aggregates discounted products across multiple brands and stores",
-      "Built with TypeScript and modern web tooling",
-      "Live deployment available at clearcart.live",
-    ],
-    featured: true,
-    sortPriority: 15,
-  },
-  "Clear-Cut-": {
-    title: "LastCall — Clearance Marketplace",
-    tag: "NEXT.JS · SUPABASE · GEMINI",
-    description:
-      "AI-powered clearance marketplace for surplus and near-expiry products — built for Bangladesh so discounted inventory reaches someone before it expires.",
-    liveUrl: "https://clear-cut-seven.vercel.app",
-    visual: "code",
-    details: [
-      "Marketplace for surplus and near-expiry products",
-      "Built with Next.js, Supabase, and Gemini AI",
-      "Live product experience deployed on Vercel",
+      "22,950+ documented shipwreck and maritime disaster records from 1742 through 2026",
+      "Interactive Three.js WebGL globe with category, year, and 'On This Day' filters",
+      "Python ingestion, cleaning, and validation pipelines with CSV/JSON exports",
+      "Public explorer website and dataset API built for researchers and developers",
     ],
     featured: true,
     sortPriority: 10,
   },
-  "grok-bot-hackathon": {
-    title: "Grok Bot Hackathon — Pay-per-call Agent Gateway",
-    tag: "TYPESCRIPT · AGENTS · STRIPE",
+  "Clear-Cart": {
+    title: "Clear-Cart — AI Surplus Marketplace",
+    tag: "NEXT.JS 16 · SUPABASE · NVIDIA NIM · GEMINI",
     description:
-      "Verifiable pay-per-call AI agent tool marketplace and trust-checking gateway, with CreateOS sandboxes and Stripe Machine Payments in test mode.",
+      "AI-assisted clearance marketplace for surplus and near-expiry products in Bangladesh, with verified sellers, expiry countdowns, and automated pricing narration.",
+    liveUrl: "https://www.clearcart.live/",
     visual: "code",
     details: [
-      "Seller, buyer, and gateway agents with cryptographic offer verification",
-      "CreateOS sandbox hardening and Stripe MPP pay-per-call flow",
-      "Local end-to-end verification suite for the marketplace path",
+      "Dual-provider AI pipeline: NVIDIA NIM primary with Google Gemini and deterministic local fallback",
+      "Next.js 16 App Router, React 19, TypeScript, Tailwind CSS, and Supabase RLS",
+      "Seller workspaces, expiry countdowns, and food-waste impact tracking",
     ],
     featured: true,
     sortPriority: 20,
+  },
+  "Clear-Cut-": {
+    title: "Clear-Cart — AI Surplus Marketplace",
+    tag: "NEXT.JS 16 · SUPABASE · NVIDIA NIM · GEMINI",
+    description:
+      "AI-assisted clearance marketplace for surplus and near-expiry products in Bangladesh, with verified sellers, expiry countdowns, and automated pricing narration.",
+    liveUrl: "https://www.clearcart.live/",
+    visual: "code",
+    details: [
+      "Dual-provider AI pipeline: NVIDIA NIM primary with Google Gemini and deterministic local fallback",
+      "Next.js 16 App Router, React 19, TypeScript, Tailwind CSS, and Supabase RLS",
+      "Seller workspaces, expiry countdowns, and food-waste impact tracking",
+    ],
+    featured: true,
+    sortPriority: 20,
+  },
+  "grok-bot-hackathon": {
+    title: "Grok Bot Hackathon — Pay-per-call Agent Gateway",
+    tag: "TYPESCRIPT · CREATEOS · STRIPE MPP",
+    description:
+      "Verifiable pay-per-call AI agent tool marketplace where buyers verify Ed25519 manifests and sandbox isolation before paying via HTTP 402 Stripe Machine Payments.",
+    visual: "code",
+    details: [
+      "Seller, buyer, and gateway agents with Ed25519 JWS OfferManifest verification",
+      "CreateOS sandbox egress hardening and HTTP 402 Stripe MPP test-mode flow",
+      "Python end-to-end verification suite covering trust checks and execution",
+    ],
+    featured: true,
+    sortPriority: 30,
+  },
+  "stash-money-manager": {
+    title: "Stash Saver — Student Money Manager",
+    tag: "NEXT.JS 16 · TYPESCRIPT · SUPABASE",
+    description:
+      "Student personal finance application with one-tap expense logging, daily limits, gamified Stash Points, and multi-currency tracking across BDT, USD, INR, and SAR.",
+    liveUrl: "https://stash-saver.vercel.app/",
+    visual: "stash",
+    details: [
+      "One-tap Quick-Log cards for food, transport, shopping, and daily essentials",
+      "Personal daily limits, monthly budgets, and 1-point-per-saved-taka Stash Points",
+      "Multi-currency support for BDT, USD, INR, and SAR with Supabase OAuth",
+    ],
+    featured: true,
+    sortPriority: 40,
   },
 };
 
@@ -184,7 +169,6 @@ function scoreRepo(repo: GhRepo) {
 function mapRepo(repo: GhRepo): PortfolioProject & { sortPriority: number; decision: string } {
   const featured = FEATURED[repo.name] || {};
   const score = scoreRepo(repo);
-  // Publish every non-excluded original repo so new projects appear automatically.
   const decision = "publish";
   const language = repo.language || "Software";
   const tag =
@@ -215,6 +199,7 @@ function mapRepo(repo: GhRepo): PortfolioProject & { sortPriority: number; decis
     forks: repo.forks_count,
     topics: repo.topics || [],
     updatedAt: repo.updated_at,
+    pushedAt: repo.pushed_at,
     featured: Boolean(featured.featured),
     score,
     evidence: [
@@ -227,118 +212,269 @@ function mapRepo(repo: GhRepo): PortfolioProject & { sortPriority: number; decis
   };
 }
 
-/** Fallback featured projects if both JSON and live GitHub are unavailable. */
 export const FALLBACK_PROJECTS: PortfolioProject[] = [
   {
-    id: "fallback-clearcut",
-    name: "Clear-Cut-",
-    title: "LastCall — Clearance Marketplace",
-    tag: "NEXT.JS · SUPABASE · GEMINI",
-    description:
-      "AI-powered clearance marketplace for surplus and near-expiry products — built for Bangladesh so discounted inventory reaches someone before it expires.",
-    liveUrl: "https://clear-cut-seven.vercel.app",
-    sourceUrl: "https://github.com/Eshtiaq-a/Clear-Cut-",
+    id: "fallback-wreck",
+    name: "Wrechship",
+    title: FEATURED.Wrechship.title!,
+    tag: FEATURED.Wrechship.tag!,
+    description: FEATURED.Wrechship.description!,
+    liveUrl: FEATURED.Wrechship.liveUrl!,
+    sourceUrl: "https://github.com/Eshtiaq-a/Wrechship",
+    visual: "wreck",
+    details: FEATURED.Wrechship.details!,
+    language: "Python",
+    stars: 3,
+    featured: true,
+  },
+  {
+    id: "fallback-clearcart",
+    name: "Clear-Cart",
+    title: FEATURED["Clear-Cart"].title!,
+    tag: FEATURED["Clear-Cart"].tag!,
+    description: FEATURED["Clear-Cart"].description!,
+    liveUrl: FEATURED["Clear-Cart"].liveUrl!,
+    sourceUrl: "https://github.com/Eshtiaq-a/Clear-Cart",
     visual: "code",
-    details: FEATURED["Clear-Cut-"].details!,
+    details: FEATURED["Clear-Cart"].details!,
+    language: "TypeScript",
+    stars: 3,
     featured: true,
   },
   {
     id: "fallback-grok",
     name: "grok-bot-hackathon",
-    title: "Grok Bot Hackathon — Pay-per-call Agent Gateway",
-    tag: "TYPESCRIPT · AGENTS · STRIPE",
-    description:
-      "Verifiable pay-per-call AI agent tool marketplace and trust-checking gateway, with CreateOS sandboxes and Stripe Machine Payments in test mode.",
+    title: FEATURED["grok-bot-hackathon"].title!,
+    tag: FEATURED["grok-bot-hackathon"].tag!,
+    description: FEATURED["grok-bot-hackathon"].description!,
     liveUrl: "",
     sourceUrl: "https://github.com/Eshtiaq-a/grok-bot-hackathon",
     visual: "code",
     details: FEATURED["grok-bot-hackathon"].details!,
-    featured: true,
-  },
-  {
-    id: "fallback-wreck",
-    name: "Wrechship",
-    title: "WrechShip — Maritime Disaster Dataset & Explorer",
-    tag: "PYTHON · GEOSPATIAL DATA · WEB",
-    description:
-      "An open-source historical dataset and exploration tool for documented maritime disasters, designed for researchers, developers, and data visualisation work.",
-    liveUrl: "https://www.wreckship.me/",
-    sourceUrl: "https://github.com/Eshtiaq-a/Wrechship",
-    visual: "wreck",
-    details: FEATURED.Wrechship.details!,
+    language: "TypeScript",
+    stars: 0,
     featured: true,
   },
   {
     id: "fallback-stash",
     name: "stash-money-manager",
-    title: "Stash — Student Money Manager",
-    tag: "NEXT.JS · TYPESCRIPT · SUPABASE",
-    description:
-      "A student-focused money-management application for tracking daily expenses, setting monthly budgets, and making saving more engaging through a points system.",
-    liveUrl: "https://stash-saver.vercel.app/",
+    title: FEATURED["stash-money-manager"].title!,
+    tag: FEATURED["stash-money-manager"].tag!,
+    description: FEATURED["stash-money-manager"].description!,
+    liveUrl: FEATURED["stash-money-manager"].liveUrl!,
     sourceUrl: "https://github.com/Eshtiaq-a/stash-money-manager",
     visual: "stash",
     details: FEATURED["stash-money-manager"].details!,
+    language: "TypeScript",
+    stars: 0,
     featured: true,
   },
 ];
 
-async function loadSyncedJson(): Promise<PortfolioProject[] | null> {
+function readCachedLiveGithub(): CachedProjects | null {
   try {
-    const res = await fetch(`/portfolio-repos.json?t=${Date.now()}`, { cache: "no-store" });
-    if (!res.ok) return null;
-    const data = (await res.json()) as PortfolioPayload;
-    if (!Array.isArray(data.projects) || data.projects.length === 0) return null;
-    return data.projects;
+    const raw = localStorage.getItem(GITHUB_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedProjects;
+    if (!Array.isArray(parsed.projects) || typeof parsed.fetchedAt !== "number") return null;
+    return parsed;
   } catch {
     return null;
   }
 }
 
-async function loadLiveGithub(): Promise<PortfolioProject[] | null> {
+function writeCachedLiveGithub(projects: PortfolioProject[], allowCache: boolean) {
+  if (!allowCache) return;
   try {
-    const res = await fetch(
-      `https://api.github.com/users/${GITHUB_USER}/repos?per_page=100&sort=updated&type=owner`,
-      {
-        headers: {
-          Accept: "application/vnd.github+json",
-        },
+    const payload: CachedProjects = { projects, fetchedAt: Date.now() };
+    localStorage.setItem(GITHUB_CACHE_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function clearCachedPortfolioProjects(): void {
+  try {
+    localStorage.removeItem(GITHUB_CACHE_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
+type UpstreamResult = {
+  projects: PortfolioProject[];
+  source: "live" | "synced" | "fallback";
+};
+
+const githubApiBreaker = new CircuitBreaker({
+  name: "github-public-api",
+  failureThreshold: 2,
+  resetTimeoutMs: 45_000,
+  halfOpenMaxAttempts: 1,
+});
+
+const syncedJsonBreaker = new CircuitBreaker({
+  name: "synced-portfolio-json",
+  failureThreshold: 3,
+  resetTimeoutMs: 20_000,
+  halfOpenMaxAttempts: 1,
+});
+
+const portfolioUpstreamPool = new LoadBalancer<UpstreamResult>({
+  name: "portfolio-data-pool",
+  strategy: "priority-failover",
+  nodes: [
+    {
+      id: "github-live",
+      label: "GitHub Public API",
+      weight: 3,
+      circuitBreaker: githubApiBreaker,
+      execute: async ({ signal }) => {
+        const res = await fetch(
+          `https://api.github.com/users/${GITHUB_USER}/repos?per_page=100&sort=updated&type=owner`,
+          {
+            signal,
+            headers: {
+              Accept: "application/vnd.github+json",
+            },
+          },
+        );
+        if (!res.ok) {
+          throw new Error(`GitHub API HTTP ${res.status}`);
+        }
+        const repos = (await res.json()) as GhRepo[];
+        const projects = repos
+          .filter((repo) => !shouldExclude(repo))
+          .map(mapRepo)
+          .filter((item) => item.decision === "publish")
+          .sort((a, b) => a.sortPriority - b.sortPriority || (b.score || 0) - (a.score || 0))
+          .map(({ sortPriority: _s, decision: _d, ...project }) => project);
+        if (projects.length === 0) {
+          throw new Error("GitHub API returned zero publishable repositories");
+        }
+        return { projects, source: "live" };
       },
-    );
-    if (!res.ok) return null;
-    const repos = (await res.json()) as GhRepo[];
-    return repos
-      .filter((repo) => !shouldExclude(repo))
-      .map(mapRepo)
-      .filter((item) => item.decision === "publish")
-      .sort((a, b) => a.sortPriority - b.sortPriority || (b.score || 0) - (a.score || 0))
-      .map(({ sortPriority: _s, decision: _d, ...project }) => project);
-  } catch {
-    return null;
-  }
+    },
+    {
+      id: "synced-json",
+      label: "CI Synced JSON Snapshot",
+      weight: 2,
+      circuitBreaker: syncedJsonBreaker,
+      execute: async ({ signal }) => {
+        const res = await fetch(`/portfolio-repos.json?t=${Date.now()}`, {
+          cache: "no-store",
+          signal,
+        });
+        if (!res.ok) {
+          throw new Error(`Synced JSON HTTP ${res.status}`);
+        }
+        const data = (await res.json()) as PortfolioPayload;
+        if (!Array.isArray(data.projects) || data.projects.length === 0) {
+          throw new Error("Synced JSON contained no projects");
+        }
+        const enriched = data.projects.map((p) => {
+          const override = FEATURED[p.name];
+          if (!override) return p;
+          return {
+            ...p,
+            title: override.title ?? p.title,
+            tag: override.tag ?? p.tag,
+            description: override.description ?? p.description,
+            liveUrl: override.liveUrl ?? p.liveUrl,
+            visual: override.visual ?? p.visual,
+            details: override.details ?? p.details,
+          };
+        });
+        return { projects: enriched, source: "synced" };
+      },
+    },
+    {
+      id: "verified-fallback",
+      label: "Local Verified Snapshot",
+      weight: 1,
+      execute: async () => ({
+        projects: FALLBACK_PROJECTS,
+        source: "fallback",
+      }),
+    },
+  ],
+});
+
+export function formatRelativeUpdated(iso?: string): string {
+  if (!iso) return "";
+  const ts = new Date(iso).getTime();
+  if (Number.isNaN(ts)) return "";
+  const mins = Math.floor((Date.now() - ts) / 60_000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 30) return `${days}d ago`;
+  const months = Math.floor(days / 30);
+  if (months < 12) return `${months}mo ago`;
+  return `${Math.floor(months / 12)}y ago`;
 }
 
-export async function loadPortfolioProjects(): Promise<{
+export async function loadPortfolioProjects(options?: {
+  forceRefresh?: boolean;
+  allowCache?: boolean;
+  signal?: AbortSignal;
+}): Promise<{
   projects: PortfolioProject[];
   source: "synced" | "live" | "fallback";
+  traceId: string;
+  cached?: boolean;
 }> {
-  const cached = readCachedLiveGithub();
-  if (cached && cached.projects.length > 0 && Date.now() - cached.fetchedAt < GITHUB_CACHE_TTL_MS) {
-    return { projects: cached.projects, source: "live" };
-  }
+  const forceRefresh = Boolean(options?.forceRefresh);
+  const allowCache = options?.allowCache ?? true;
 
-  const live = await loadLiveGithub();
-  if (live && live.length > 0) {
-    writeCachedLiveGithub(live);
-    return { projects: live, source: "live" };
-  }
+  return withSpan(
+    "portfolio.load_projects",
+    async (span) => {
+      span.setAttribute("portfolio.force_refresh", forceRefresh);
+      span.setAttribute("portfolio.allow_cache", allowCache);
 
-  if (cached && cached.projects.length > 0) {
-    return { projects: cached.projects, source: "live" };
-  }
+      if (!forceRefresh && allowCache) {
+        const cached = readCachedLiveGithub();
+        if (cached && cached.projects.length > 0 && Date.now() - cached.fetchedAt < GITHUB_CACHE_TTL_MS) {
+          span.setAttribute("portfolio.cache_hit", true);
+          span.setAttribute("portfolio.count", cached.projects.length);
+          logger.info("portfolio.cache.hit", {
+            traceId: span.traceId,
+            spanId: span.spanId,
+            context: { count: cached.projects.length },
+          });
+          return {
+            projects: cached.projects,
+            source: "live",
+            traceId: span.traceId,
+            cached: true,
+          };
+        }
+      }
 
-  const synced = await loadSyncedJson();
-  if (synced && synced.length > 0) return { projects: synced, source: "synced" };
+      const execution = await portfolioUpstreamPool.executeWithMeta({
+        signal: options?.signal,
+        parentContext: { traceId: span.traceId, spanId: span.spanId, traceparent: span.traceparent },
+      });
 
-  return { projects: FALLBACK_PROJECTS, source: "fallback" };
+      const { projects, source } = execution.data;
+      span.setAttribute("portfolio.source", source);
+      span.setAttribute("portfolio.upstream_node", execution.nodeId);
+      span.setAttribute("portfolio.count", projects.length);
+
+      if (source === "live") {
+        writeCachedLiveGithub(projects, allowCache);
+      }
+
+      return {
+        projects,
+        source,
+        traceId: span.traceId,
+        cached: false,
+      };
+    },
+    { "portfolio.username": GITHUB_USER },
+  );
 }

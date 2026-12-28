@@ -47,19 +47,35 @@ const FEATURED = {
     sortPriority: 40,
   },
   Wrechship: {
-    title: "WrechShip — Maritime Disaster Dataset & Explorer",
-    tag: "PYTHON · GEOSPATIAL DATA · WEB",
+    title: "Wreckship — 3D Maritime Disaster Globe",
+    tag: "THREE.JS · PYTHON · GEOSPATIAL",
     description:
-      "An open-source historical dataset and exploration tool for documented maritime disasters, designed for researchers, developers, and data visualisation work.",
+      "Interactive 3D WebGL globe mapping 22,950+ documented shipwrecks and maritime incidents with category filters, coordinates, and open data exports.",
+    liveUrl: "https://www.wreckship.me/",
     visual: "wreck",
     details: [
-      "5,649 documented shipwreck records with vessel, loss, casualty, and coordinate data",
-      "Structured CSV, JSON, Python, Pandas, mapping, and geospatial analysis workflows",
-      "Supporting scripts for importing, cleaning, validating, and updating data",
-      "A public data-explorer website for browsing the collection",
+      "22,950+ documented shipwreck and maritime disaster records from 1742 through 2026",
+      "Interactive Three.js WebGL globe with category, year, and 'On This Day' filters",
+      "Python ingestion, cleaning, and validation pipelines with CSV/JSON exports",
+      "Public explorer website and dataset API built for researchers and developers",
     ],
     featured: true,
-    sortPriority: 30,
+    sortPriority: 10,
+  },
+  "Clear-Cart": {
+    title: "Clear-Cart — AI Surplus Marketplace",
+    tag: "NEXT.JS 16 · SUPABASE · NVIDIA NIM · GEMINI",
+    description:
+      "AI-assisted clearance marketplace for surplus and near-expiry products in Bangladesh, with verified sellers, expiry countdowns, and automated pricing narration.",
+    liveUrl: "https://www.clearcart.live/",
+    visual: "code",
+    details: [
+      "Dual-provider AI pipeline: NVIDIA NIM primary with Google Gemini and deterministic local fallback",
+      "Next.js 16 App Router, React 19, TypeScript, Tailwind CSS, and Supabase RLS",
+      "Seller workspaces, expiry countdowns, and food-waste impact tracking",
+    ],
+    featured: true,
+    sortPriority: 20,
   },
   "Clear-Cut-": {
     title: "LastCall — Clearance Marketplace",
