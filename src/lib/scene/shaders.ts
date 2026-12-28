@@ -429,117 +429,45 @@ export function createRaptorPlumeMaterial(THREE: THREE) {
 }
 
 /**
- * Real deep-space Milky Way galaxy dust band + 3,400 crisp multi-magnitude
- * spectral stars (blue-white O/B, white A/F, warm amber G/K) matching real
- * orbital photography!
+ * Pure deep-black outer space starfield: 4,600 crisp pinpoint multi-magnitude
+ * spectral stars (pure white, ice-blue, warm starlight) with ZERO purple/colored
+ * fog or smoke — pure dark outer space!
  */
 export function createMilkyWayStarfield(THREE: THREE) {
   const group = new THREE.Group();
-
-  // 1. Subtle diagonal Milky Way galactic dust & star-cloud band dome
   const mwUniforms = { uOpacity: { value: 0 } };
-  const mwMat = new THREE.ShaderMaterial({
-    uniforms: mwUniforms,
-    transparent: true,
-    depthWrite: false,
-    side: THREE.BackSide,
-    blending: THREE.AdditiveBlending,
-    vertexShader: `
-      varying vec3 vDir;
-      void main() {
-        vDir = normalize(position);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: `
-      uniform float uOpacity;
-      varying vec3 vDir;
-      float hash(vec2 p) {
-        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-      }
-      float noise(vec2 p) {
-        vec2 i = floor(p);
-        vec2 f = fract(p);
-        vec2 u = f * f * (3.0 - 2.0 * f);
-        return mix(
-          mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
-          mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
-          u.y
-        );
-      }
-      float fbm(vec2 p) {
-        float v = 0.0;
-        float a = 0.5;
-        for (int i = 0; i < 4; i++) {
-          v += a * noise(p);
-          p *= 2.1;
-          a *= 0.5;
-        }
-        return v;
-      }
-      void main() {
-        // Rich diagonal Milky Way galactic plane with warm golden-amber core,
-        // violet-blue star-forming clouds, and dark cosmic dust rifts!
-        vec3 d = normalize(vDir);
-        float bandCoord = d.x * 0.62 + d.y * 0.55 - d.z * 0.35;
-        float band = exp(-bandCoord * bandCoord * 14.0);
-        float coreGlow = exp(-bandCoord * bandCoord * 42.0) * smoothstep(-0.3, 0.45, -d.z);
 
-        vec2 uv = vec2(atan(d.z, d.x) * 2.6, d.y * 4.8);
-        float clouds = fbm(uv * 2.4);
-        float fineDust = fbm(uv * 5.2 + vec2(2.4, -1.3));
-        float darkRift = 1.0 - smoothstep(0.46, 0.72, fineDust) * 0.72;
-
-        float intensity = band * (0.35 + clouds * 0.95) * darkRift;
-        vec3 deepIndigo = vec3(0.08, 0.14, 0.36);
-        vec3 violetBlue = vec3(0.32, 0.42, 0.88);
-        vec3 warmCore = vec3(0.96, 0.72, 0.50);
-
-        vec3 col = mix(deepIndigo, violetBlue, clouds);
-        col = mix(col, warmCore, clamp(coreGlow * (0.55 + clouds * 0.7), 0.0, 0.88));
-        gl_FragColor = vec4(col * intensity * 1.25, clamp(intensity * uOpacity, 0.0, 1.0));
-      }
-    `,
-  });
-  group.add(new THREE.Mesh(new THREE.SphereGeometry(295, 32, 20), mwMat));
-
-  // 2. 3,400 crisp pinpoint multi-magnitude stars (with realistic Milky Way clustering!)
-  const count = 3400;
+  // 4,600 crisp pinpoint multi-magnitude stars spanning deep black outer space
+  const count = 4600;
   const pos = new Float32Array(count * 3);
   const cols = new Float32Array(count * 3);
   const sizes = new Float32Array(count);
   const phases = new Float32Array(count);
   const spectral = [
-    new THREE.Color(0xcad8ff), // B blue-white
-    new THREE.Color(0xeef3ff), // A crisp white
-    new THREE.Color(0xffffff), // F pure white
-    new THREE.Color(0xfff1d6), // G warm white
-    new THREE.Color(0xffd2a1), // K golden amber
+    new THREE.Color(0xdbe8ff), // crisp blue-white
+    new THREE.Color(0xf4f8ff), // crisp white
+    new THREE.Color(0xffffff), // pure white
+    new THREE.Color(0xfff6e5), // warm white
+    new THREE.Color(0xffe4bc), // soft golden star
   ];
 
   for (let i = 0; i < count; i++) {
-    const inBand = i < count * 0.42;
     const u = Math.random();
     const v = Math.random();
-    let theta = u * Math.PI * 2;
-    let phi = Math.acos(1 - v * 0.85);
-    if (inBand) {
-      // Cluster densely along the diagonal Milky Way plane
-      const spread = (Math.random() - 0.5) * 0.26;
-      phi = Math.max(0.08, Math.min(Math.PI * 0.62, 0.75 + Math.sin(theta) * 0.35 + spread));
-    }
-    const r = 210 + Math.random() * 75;
+    const theta = u * Math.PI * 2;
+    const phi = Math.acos(2 * v - 1); // full 360-degree deep space sphere
+    const r = 195 + Math.random() * 90;
     pos[i * 3] = Math.sin(phi) * Math.cos(theta) * r;
-    pos[i * 3 + 1] = Math.cos(phi) * r + 24;
-    pos[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * r - 12;
+    pos[i * 3 + 1] = Math.cos(phi) * r + 75;
+    pos[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * r - 35;
 
     const c = spectral[Math.floor(Math.random() * spectral.length)];
-    const mag = Math.pow(Math.random(), 2.8); // most stars faint & pinpoint, rare bright ones
-    const bright = 0.45 + mag * 0.55;
+    const mag = Math.pow(Math.random(), 2.6);
+    const bright = 0.55 + mag * 0.45;
     cols[i * 3] = c.r * bright;
     cols[i * 3 + 1] = c.g * bright;
     cols[i * 3 + 2] = c.b * bright;
-    sizes[i] = 0.9 + mag * 3.8;
+    sizes[i] = 1.0 + mag * 3.9;
     phases[i] = Math.random() * Math.PI * 2;
   }
 
@@ -605,10 +533,10 @@ export function createSpaceTravelStreaks(THREE: THREE, count = 180) {
   const meta: Array<{ x: number; y: number; z: number; speed: number; len: number }> = [];
 
   const palette = [
-    new THREE.Color(0x9ac8ff),
-    new THREE.Color(0xeef6ff),
-    new THREE.Color(0x6eb2ff),
-    new THREE.Color(0xffc978),
+    new THREE.Color(0xffffff),
+    new THREE.Color(0xeef5ff),
+    new THREE.Color(0xcfe4ff),
+    new THREE.Color(0xfff1d8),
   ];
 
   for (let i = 0; i < count; i++) {
@@ -767,4 +695,49 @@ export function createMilkyWayNebulaField(
   };
 
   return { group, update };
+}
+
+/**
+ * Reusable Volumetric Light Cone shader (soft Fresnel edge falloff + smooth
+ * top-to-bottom beam attenuation) for studio desk lamp beams, Starbase pad
+ * searchlights, and Starship's fiery orange volumetric engine glow!
+ */
+export function createVolumetricConeMaterial(THREE: THREE, colorHex: number) {
+  const uniforms = {
+    uColor: { value: new THREE.Color(colorHex) },
+    uOpacity: { value: 0 },
+  };
+  const material = new THREE.ShaderMaterial({
+    uniforms,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vNormal;
+      varying vec3 vViewDir;
+      void main() {
+        vUv = uv;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vNormal = normalize(normalMatrix * normal);
+        vViewDir = normalize(-mvPos.xyz);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uColor;
+      uniform float uOpacity;
+      varying vec2 vUv;
+      varying vec3 vNormal;
+      varying vec3 vViewDir;
+      void main() {
+        float fresnel = pow(abs(dot(vNormal, vViewDir)), 1.65);
+        float vertical = smoothstep(0.0, 0.78, vUv.y) * smoothstep(1.0, 0.88, vUv.y);
+        float alpha = fresnel * vertical * uOpacity;
+        gl_FragColor = vec4(uColor, alpha);
+      }
+    `,
+  });
+  return { material, uniforms };
 }
