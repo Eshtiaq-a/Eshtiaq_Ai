@@ -278,6 +278,9 @@ export class LoadBalancer<T> {
               traceId: poolSpan.traceId,
             };
           } catch (err) {
+            if (options?.signal?.aborted || (err as { name?: string } | null)?.name === "AbortError") {
+              throw err;
+            }
             const latencyMs = Math.max(0, nowMs() - nodeStart);
             node.requests += 1;
             node.failures += 1;

@@ -140,6 +140,9 @@ export class CircuitBreaker {
       this.onSuccess();
       return result;
     } catch (err) {
+      if ((err as { name?: string } | null)?.name === "AbortError") {
+        throw err;
+      }
       this.onFailure();
       throw err;
     }

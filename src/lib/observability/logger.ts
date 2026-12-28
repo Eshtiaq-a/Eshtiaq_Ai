@@ -198,7 +198,7 @@ function emitConsole(entry: LogEntry): void {
 }
 
 function log(level: LogLevel, event: string, options?: LogOptions): LogEntry | null {
-  if (!telemetryConsentEnabled && level !== "error") {
+  if (!telemetryConsentEnabled && level === "debug") {
     return null;
   }
 
@@ -211,19 +211,19 @@ function log(level: LogLevel, event: string, options?: LogOptions): LogEntry | n
     ...extracted,
   };
 
-  if (telemetryConsentEnabled) {
-    logBuffer.push(entry);
-    if (logBuffer.length > MAX_RING_BUFFER_SIZE) {
-      logBuffer.splice(0, logBuffer.length - MAX_RING_BUFFER_SIZE);
-    }
-    notifySubscribers();
+  logBuffer.push(entry);
+  if (logBuffer.length > MAX_RING_BUFFER_SIZE) {
+    logBuffer.splice(0, logBuffer.length - MAX_RING_BUFFER_SIZE);
   }
+  notifySubscribers();
 
-  const maybeProcess = (
-    globalThis as { process?: { env?: Record<string, string | undefined> } }
-  ).process;
-  if (!maybeProcess || maybeProcess.env?.NODE_ENV !== "test") {
-    emitConsole(entry);
+  if (telemetryConsentEnabled || level === "error") {
+    const maybeProcess = (
+      globalThis as { process?: { env?: Record<string, string | undefined> } }
+    ).process;
+    if (!maybeProcess || maybeProcess.env?.NODE_ENV !== "test") {
+      emitConsole(entry);
+    }
   }
 
   return entry;

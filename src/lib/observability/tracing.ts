@@ -277,6 +277,9 @@ export async function withSpan<T>(
     });
     return result;
   } catch (err) {
+    if ((err as { name?: string } | null)?.name === "AbortError") {
+      throw err;
+    }
     span.recordError(err);
     const completed = span.end("ERROR");
     logger.error(`span.failed.${name}`, {
