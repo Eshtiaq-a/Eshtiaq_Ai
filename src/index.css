@@ -3151,3 +3151,410 @@ main[id] {
     min-height: 520px;
   }
 }
+
+/* ==========================================================================
+   Continuous 3D Architectural Journey (manoj-kumar.dev inspired, modern tower)
+   ========================================================================== */
+.nav-clock {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: rgba(255, 252, 225, 0.82);
+  white-space: nowrap;
+}
+
+.journey-track {
+  position: relative;
+  height: 620vh;
+  width: 100%;
+  background: #0b1120;
+}
+
+.journey-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  width: 100%;
+  overflow: hidden;
+  background: #0b1120;
+}
+
+.journey-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 700ms var(--ease);
+}
+
+.journey-canvas.is-ready {
+  opacity: 1;
+}
+
+.journey-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  padding: 24px;
+  color: #fffce1;
+  background: linear-gradient(180deg, #88a1b6 0%, #1d2742 50%, #f4cfa0 100%);
+}
+
+/* Subtle analog film grain over the 3D scene */
+.journey-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.14;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+.journey-chapter {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(24px, 5vw, 64px);
+  transition: opacity 160ms linear;
+}
+
+.journey-hero {
+  justify-content: flex-end;
+  align-items: center;
+  text-align: center;
+  padding-bottom: clamp(26px, 5vh, 56px);
+  background: linear-gradient(180deg, transparent 52%, rgba(16, 20, 18, 0.36) 100%);
+}
+
+.journey-kicker {
+  margin: 0 0 8px;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 252, 225, 0.92);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
+}
+
+.journey-name {
+  margin: 0;
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: clamp(4.2rem, 12.8vw, 11.4rem);
+  font-weight: 400;
+  line-height: 0.86;
+  letter-spacing: -0.02em;
+  color: #f6f2e8;
+  text-shadow: 0 8px 34px rgba(10, 14, 18, 0.42);
+}
+
+.journey-sub {
+  margin: 14px 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: rgba(255, 252, 225, 0.88);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.5);
+}
+
+.journey-center {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+}
+
+.journey-eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #e89566;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.55);
+}
+
+.journey-statement {
+  max-width: 17ch;
+  margin: 0;
+  font-size: clamp(2.1rem, 4.9vw, 4.35rem);
+  font-weight: 500;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  color: #faf6ee;
+  text-shadow: 0 6px 28px rgba(0, 0, 0, 0.48);
+}
+
+.journey-statement em {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  color: #f2a272;
+}
+
+.journey-copy {
+  max-width: 52ch;
+  margin: 0;
+  font-size: clamp(0.95rem, 1.4vw, 1.12rem);
+  line-height: 1.6;
+  color: rgba(250, 246, 238, 0.86);
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.55);
+}
+
+/* Museum exhibition placard beside the active framed 3D project */
+.journey-placard-wrap {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 6;
+  width: min(390px, calc(100vw - 36px));
+  transition: opacity 220ms ease;
+}
+
+.journey-placard-wrap.is-right {
+  right: clamp(20px, 5vw, 72px);
+}
+
+.journey-placard-wrap.is-left {
+  left: clamp(20px, 5vw, 72px);
+}
+
+.museum-placard {
+  background: #f3efe4;
+  color: #181816;
+  border: 1px solid rgba(24, 24, 22, 0.16);
+  border-radius: 6px;
+  padding: 24px 24px 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
+}
+
+.placard-pill {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(24, 24, 22, 0.22);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #3e3c36;
+  margin-bottom: 10px;
+}
+
+.museum-placard h3 {
+  margin: 0;
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 2rem;
+  font-weight: 400;
+  line-height: 1.05;
+  color: #141413;
+}
+
+.placard-tagline {
+  margin: 4px 0 8px;
+  font-size: 14px;
+  color: #4f4c45;
+  font-weight: 500;
+}
+
+.placard-meta {
+  font-size: 11px;
+  color: #6b675e;
+  margin-bottom: 14px;
+}
+
+.placard-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid rgba(24, 24, 22, 0.14);
+  border-bottom: 1px solid rgba(24, 24, 22, 0.14);
+  margin-bottom: 14px;
+}
+
+.placard-metrics strong {
+  display: block;
+  font-size: 14px;
+  color: #141413;
+}
+
+.placard-metrics span {
+  display: block;
+  font-size: 10px;
+  color: #6b675e;
+}
+
+.placard-summary {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #2f2d28;
+}
+
+.placard-stack {
+  margin: 0 0 14px;
+  font-size: 11px;
+  color: #5c584f;
+}
+
+.placard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.placard-actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #8f4118;
+  border-bottom: 1px solid rgba(143, 65, 24, 0.35);
+  padding-bottom: 2px;
+}
+
+.placard-actions a:hover {
+  color: #141413;
+  border-bottom-color: #141413;
+}
+
+.journey-counter {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  color: rgba(255, 252, 225, 0.88);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+.journey-counter strong {
+  font-size: 13px;
+  letter-spacing: 0.12em;
+}
+
+/* Sunrise cloudscape finale */
+.journey-finale {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+}
+
+.journey-finale-eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #2f2a29;
+}
+
+.journey-finale-title {
+  margin: 0;
+  font-size: clamp(2.8rem, 6.8vw, 5.8rem);
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  line-height: 0.98;
+  color: #1a1817;
+}
+
+.journey-finale-title em {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  color: #9e471b;
+}
+
+.journey-finale-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.journey-btn-dark,
+.journey-btn-light {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 24px;
+  border-radius: 100px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1.5px solid #181816;
+  transition: transform 180ms var(--ease), background-color 180ms ease;
+}
+
+.journey-btn-dark {
+  background: #141413;
+  color: #fffce1;
+}
+
+.journey-btn-light {
+  background: rgba(255, 252, 240, 0.78);
+  color: #141413;
+}
+
+.journey-btn-dark:hover,
+.journey-btn-light:hover {
+  transform: translateY(-1px);
+}
+
+.journey-progress-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  z-index: 8;
+  background: rgba(255, 252, 225, 0.14);
+  pointer-events: none;
+}
+
+.journey-progress-fill {
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, #0ae448, #f2a272, #fffce1);
+}
+
+@media (max-width: 760px) {
+  .journey-track {
+    height: 560vh;
+  }
+
+  .journey-placard-wrap.is-left,
+  .journey-placard-wrap.is-right {
+    left: 16px;
+    right: 16px;
+    top: auto;
+    bottom: 64px;
+    transform: none;
+    width: auto;
+  }
+
+  .museum-placard {
+    padding: 16px;
+  }
+
+  .nav-clock {
+    display: none;
+  }
+}
