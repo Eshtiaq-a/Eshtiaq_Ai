@@ -28,6 +28,34 @@ export type PortfolioPayload = {
 };
 
 const GITHUB_USER = "Eshtiaq-a";
+const GITHUB_CACHE_KEY = `portfolio_github_repos_${GITHUB_USER}_v1`;
+const GITHUB_CACHE_TTL_MS = 15 * 60 * 1000;
+
+type CachedProjects = {
+  projects: PortfolioProject[];
+  fetchedAt: number;
+};
+
+function readCachedLiveGithub(): CachedProjects | null {
+  try {
+    const raw = localStorage.getItem(GITHUB_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedProjects;
+    if (!Array.isArray(parsed.projects) || typeof parsed.fetchedAt !== "number") return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedLiveGithub(projects: PortfolioProject[]) {
+  try {
+    const payload: CachedProjects = { projects, fetchedAt: Date.now() };
+    localStorage.setItem(GITHUB_CACHE_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore quota or privacy-mode storage errors
+  }
+}
 
 const FEATURED: Record<string, Partial<PortfolioProject> & { sortPriority?: number }> = {
   "stash-money-manager": {
@@ -60,6 +88,21 @@ const FEATURED: Record<string, Partial<PortfolioProject> & { sortPriority?: numb
     ],
     featured: true,
     sortPriority: 30,
+  },
+  "Clear-Cart": {
+    title: "Clear-Cart — Global Discount Finder",
+    tag: "TYPESCRIPT · NEXT.JS · WEB",
+    description:
+      "A platform where you can discover discounted products from many companies around the globe.",
+    liveUrl: "https://www.clearcart.live/",
+    visual: "code",
+    details: [
+      "Aggregates discounted products across multiple brands and stores",
+      "Built with TypeScript and modern web tooling",
+      "Live deployment available at clearcart.live",
+    ],
+    featured: true,
+    sortPriority: 15,
   },
   "Clear-Cut-": {
     title: "LastCall — Clearance Marketplace",
@@ -279,8 +322,20 @@ export async function loadPortfolioProjects(): Promise<{
   projects: PortfolioProject[];
   source: "synced" | "live" | "fallback";
 }> {
+  const cached = readCachedLiveGithub();
+  if (cached && cached.projects.length > 0 && Date.now() - cached.fetchedAt < GITHUB_CACHE_TTL_MS) {
+    return { projects: cached.projects, source: "live" };
+  }
+
   const live = await loadLiveGithub();
-  if (live && live.length > 0) return { projects: live, source: "live" };
+  if (live && live.length > 0) {
+    writeCachedLiveGithub(live);
+    return { projects: live, source: "live" };
+  }
+
+  if (cached && cached.projects.length > 0) {
+    return { projects: cached.projects, source: "live" };
+  }
 
   const synced = await loadSyncedJson();
   if (synced && synced.length > 0) return { projects: synced, source: "synced" };
