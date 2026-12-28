@@ -489,9 +489,9 @@ export function ArchitecturalJourney({
       // ── Milky Way Galactic Band + 3,400 Pinpoint Spectral Stars + Continuous Space-Travel Streaks & 3D Nebulae
       const starfield = createMilkyWayStarfield(THREE);
       scene.add(starfield.group);
-      const spaceStreaks = createSpaceTravelStreaks(THREE, 240);
+      const spaceStreaks = createSpaceTravelStreaks(THREE, 320);
       scene.add(spaceStreaks.lines);
-      const milkyWayField = createMilkyWayNebulaField(THREE, cloudTex, 56);
+      const milkyWayField = createMilkyWayNebulaField(THREE, cloudTex, 48);
       scene.add(milkyWayField.group);
 
       // Layered atmospheric clouds
@@ -665,12 +665,12 @@ export function ArchitecturalJourney({
           sunFlareMat.opacity = 0;
           assets.glassFacadeMat.emissiveIntensity = lerp(1.05, 0.35, k);
         } else {
-          const k = smoothstep(0.89, 0.99, p);
-          top = lerpHex("#141f40", "#02040a", k);
-          mid = lerpHex("#7c5868", "#050a18", k);
-          hor = lerpHex("#e8a878", "#0c1e3a", k);
-          fogHex = "#02050c";
-          fog.density = lerp(0.0025, 0.0004, k);
+          const k = smoothstep(0.88, 0.93, p);
+          top = lerpHex("#141f40", "#010206", k);
+          mid = lerpHex("#7c5868", "#010207", k);
+          hor = lerpHex("#e8a878", "#02040a", k);
+          fogHex = "#010206";
+          fog.density = lerp(0.0025, 0.00008, k);
           sun.intensity = lerp(1.5, 2.0, k);
           sunFlareMat.opacity = 0;
           assets.glassFacadeMat.emissiveIntensity = 0.2;
@@ -684,9 +684,9 @@ export function ArchitecturalJourney({
         skyUniforms.uCloudCover.value =
           p < 0.34
             ? lerp(0.76, 0.25, smoothstep(0.16, 0.34, p))
-            : p < 0.88
-              ? lerp(0.18, 0.72, smoothstep(0.76, 0.88, p))
-              : lerp(0.72, 0.0, smoothstep(0.88, 0.96, p));
+            : p < 0.86
+              ? lerp(0.18, 0.72, smoothstep(0.76, 0.86, p))
+              : lerp(0.72, 0.0, smoothstep(0.86, 0.91, p));
         lightShafts.uniforms.uOpacity.value = Math.max(0, 1 - smoothstep(0.16, 0.28, p)) * 0.26;
         lightShafts.uniforms.uTime.value = elapsed;
         gpuParticles.uniforms.uOpacity.value = Math.max(0, 1 - smoothstep(0.32, 0.44, p)) * 0.85;
@@ -731,29 +731,29 @@ export function ArchitecturalJourney({
         carousel.render(sf, monitorHoveredRef.current);
 
         // Milky Way galactic band, 3,400 spectral stars & Real 2K NASA Blue Marble Earth + Moon
-        // After 2.5–5.5s in space (surpassing Earth's gravity!), Earth recedes downward & behind
-        // while Starship flies continuously through the luminous 3D Milky Way galaxy!
-        const milkyWayJourney = smoothstep(2.5, 5.8, spaceFlightTime);
+        // After 1.4–4.2s in space (surpassing Earth's gravity!), Earth recedes COMPLETELY out of sight
+        // while Starship cruises infinitely through deep pitch-black outer space & the Milky Way!
+        const milkyWayJourney = smoothstep(1.4, 4.2, spaceFlightTime);
         const starVis = smoothstep(0.22, 0.34, p);
         starfield.starUniforms.uOpacity.value = starVis * (p > 0.86 ? 1.0 : 0.72);
         starfield.starUniforms.uTime.value = elapsed;
-        starfield.mwUniforms.uOpacity.value = smoothstep(0.84, 0.95, p) * (0.78 + milkyWayJourney * 0.55);
+        starfield.mwUniforms.uOpacity.value = smoothstep(0.86, 0.95, p) * (0.72 + milkyWayJourney * 0.58);
 
         // Keep Earth & curvature 100% HIDDEN at ground level & low altitude!
-        // Reveal curved 2K NASA Earth once Starship climbs >50-60km (p >= 0.925), then smoothly
-        // recede Earth below & behind after ~3s as Starship escapes gravity into the Milky Way!
-        const earthVis = smoothstep(0.925, 0.97, p) * (1 - milkyWayJourney * 0.88);
+        // Reveal curved 2K NASA Earth briefly as Starship exits atmosphere (0-1.4s), then recede Earth
+        // COMPLETELY out of frame (opacity -> 0.0) so Starship runs through infinite deep outer space!
+        const earthVis = smoothstep(0.925, 0.96, p) * (1 - milkyWayJourney);
         earth.earthGroup.visible = earthVis > 0.005;
         earth.earthGroup.position.set(
           0,
-          lerp(-24, -128, milkyWayJourney),
-          lerp(-158, -255, milkyWayJourney),
+          lerp(-24, -310, milkyWayJourney),
+          lerp(-158, -380, milkyWayJourney),
         );
         earth.earthMat.opacity = earthVis;
         earth.cloudMat.opacity = earthVis * 0.88;
-        earth.moonMat.opacity = smoothstep(0.94, 0.985, p) * (1 - milkyWayJourney * 0.55);
+        earth.moonMat.opacity = smoothstep(0.94, 0.98, p) * (1 - milkyWayJourney);
         earth.atmoUniforms.uOpacity.value = earthVis;
-        spaceSun.intensity = smoothstep(0.925, 0.97, p) * 3.1;
+        spaceSun.intensity = smoothstep(0.925, 0.97, p) * 2.8;
 
         // Atmospheric clouds
         const highCloudOp = smoothstep(0.84, 0.89, p) * (1 - smoothstep(0.92, 0.96, p));
@@ -772,18 +772,18 @@ export function ArchitecturalJourney({
         const rumble = ignition * (1 - launchT) * 0.08 + spaceCruise * 0.025;
 
         // Immersive chase-cam flight framed cleanly in the LOWER HALF (like riding behind Manoj's plane!)
-        // so "Let's take off" & buttons stay completely unobstructed while you fly WITH Starship into the Milky Way!
+        // Entire Starship + blazing fiery orange-gold Raptor exhaust plume visible below the buttons!
         const cursorDriftX = spaceCruise * pointer.x * 3.4;
         const cursorDriftY = spaceCruise * (-pointer.y * 1.45 + Math.sin(elapsed * 1.7) * 0.35);
-        const forwardGlideZ = spaceCruise * 11.5;
+        const forwardGlideZ = spaceCruise * 2.0;
 
         launch.rocketGroup.position.set(
           Math.sin(elapsed * 42) * rumble + cursorDriftX,
-          1.35 + rocketAltitude + cursorDriftY + spaceCruise * 1.2,
+          1.35 + rocketAltitude + cursorDriftY - spaceCruise * 2.5,
           Math.cos(elapsed * 37) * rumble + forwardGlideZ,
         );
-        // Pitch forward (-73 deg) directly into the Milky Way horizon + real-time cursor roll/bank
-        launch.rocketGroup.rotation.x = -spaceCruise * 1.28 + spaceCruise * pointer.y * 0.18;
+        // Pitch forward (-68 deg) directly into the Milky Way horizon + real-time cursor roll/bank
+        launch.rocketGroup.rotation.x = -spaceCruise * 1.18 + spaceCruise * pointer.y * 0.18;
         launch.rocketGroup.rotation.z = -(launchT * (1 - spaceCruise) * 0.22) - spaceCruise * pointer.x * 0.38;
         launch.rocketGroup.rotation.y = spaceCruise * pointer.x * 0.22;
 
@@ -795,8 +795,8 @@ export function ArchitecturalJourney({
           0.65 + ignition * 0.55 + Math.sin(elapsed * 31) * 0.08,
           0.95 + Math.cos(elapsed * 24) * 0.05,
         );
-        launch.raptorGlowMat.color.setHex(ignition > 0.1 ? 0xf2f8ff : 0x22262c);
-        launch.engineLight.intensity = ignition * 135;
+        launch.raptorGlowMat.color.setHex(ignition > 0.1 ? 0xff8c24 : 0x22262c);
+        launch.engineLight.intensity = ignition * 115;
 
         // Billowing white/amber water-deluge launch clouds bursting symmetrically sideways at Mechazilla!
         launch.smokeSprites.forEach((sp, idx) => {
