@@ -21,12 +21,20 @@ import {
 import {
   buildBotanicalTree,
   buildCourtyardGarden,
+  buildInstancedConifers,
   buildLaunchRocket,
   buildModernTower,
   buildRealisticEarth,
   buildStudioRoomWithMonitor,
   type SceneAssets,
 } from "../lib/scene/builders";
+import {
+  applyFoliageSubsurfaceScattering,
+  createColorGradingShader,
+  createGpuParticles,
+  createVolumetricLightShafts,
+  createVolumetricSkyDome,
+} from "../lib/scene/shaders";
 
 const ACCENT_CYCLE = ["#00bae2", "#0ae448", "#ff8709", "#c9a87a", "#9d95ff"];
 
@@ -233,13 +241,31 @@ export function ArchitecturalJourney({
     const init = async () => {
       let THREE: typeof import("three");
       let RoomEnvironmentCtor: typeof import("three/examples/jsm/environments/RoomEnvironment.js").RoomEnvironment | null = null;
+      let ReflectorCtor: typeof import("three/examples/jsm/objects/Reflector.js").Reflector | null = null;
+      let EffectComposerCtor: typeof import("three/examples/jsm/postprocessing/EffectComposer.js").EffectComposer | null = null;
+      let RenderPassCtor: typeof import("three/examples/jsm/postprocessing/RenderPass.js").RenderPass | null = null;
+      let UnrealBloomPassCtor: typeof import("three/examples/jsm/postprocessing/UnrealBloomPass.js").UnrealBloomPass | null = null;
+      let AfterimagePassCtor: typeof import("three/examples/jsm/postprocessing/AfterimagePass.js").AfterimagePass | null = null;
+      let ShaderPassCtor: typeof import("three/examples/jsm/postprocessing/ShaderPass.js").ShaderPass | null = null;
       try {
-        const [threeMod, envMod] = await Promise.all([
+        const [threeMod, envMod, reflMod, compMod, rpMod, bloomMod, aiMod, spMod] = await Promise.all([
           import("three"),
           import("three/examples/jsm/environments/RoomEnvironment.js").catch(() => null),
+          import("three/examples/jsm/objects/Reflector.js").catch(() => null),
+          import("three/examples/jsm/postprocessing/EffectComposer.js").catch(() => null),
+          import("three/examples/jsm/postprocessing/RenderPass.js").catch(() => null),
+          import("three/examples/jsm/postprocessing/UnrealBloomPass.js").catch(() => null),
+          import("three/examples/jsm/postprocessing/AfterimagePass.js").catch(() => null),
+          import("three/examples/jsm/postprocessing/ShaderPass.js").catch(() => null),
         ]);
         THREE = threeMod;
         RoomEnvironmentCtor = envMod?.RoomEnvironment ?? null;
+        ReflectorCtor = reflMod?.Reflector ?? null;
+        EffectComposerCtor = compMod?.EffectComposer ?? null;
+        RenderPassCtor = rpMod?.RenderPass ?? null;
+        UnrealBloomPassCtor = bloomMod?.UnrealBloomPass ?? null;
+        AfterimagePassCtor = aiMod?.AfterimagePass ?? null;
+        ShaderPassCtor = spMod?.ShaderPass ?? null;
       } catch {
         if (!disposed) setFailed(true);
         return;
@@ -359,55 +385,29 @@ export function ArchitecturalJourney({
         }),
       };
 
-      // ── Sky Dome Shader ───────────────────────────────────────────────
-      const skyUniforms = {
-        uTop: { value: new THREE.Color(0x5d7a9c) },
-        uMid: { value: new THREE.Color(0xdca88b) },
-        uHorizon: { value: new THREE.Color(0xf6dec1) },
-      };
-      const skyMat = new THREE.ShaderMaterial({
-        side: THREE.BackSide,
-        depthWrite: false,
-        uniforms: skyUniforms,
-        vertexShader: `
-          varying vec3 vWorldPos;
-          void main() {
-            vec4 wp = modelMatrix * vec4(position, 1.0);
-            vWorldPos = wp.xyz;
-            gl_Position = projectionMatrix * viewMatrix * wp;
-          }
-        `,
-        fragmentShader: `
-          uniform vec3 uTop;
-          uniform vec3 uMid;
-          uniform vec3 uHorizon;
-          varying vec3 vWorldPos;
-          void main() {
-            float h = normalize(vWorldPos).y;
-            float t1 = smoothstep(-0.08, 0.24, h);
-            float t2 = smoothstep(0.20, 0.80, h);
-            vec3 col = mix(uHorizon, uMid, t1);
-            col = mix(col, uTop, t2);
-            gl_FragColor = vec4(col, 1.0);
-          }
-        `,
-      });
-      scene.add(new THREE.Mesh(new THREE.SphereGeometry(320, 32, 24), skyMat));
+      // ── Volumetric fBm Animated Cloud Sky Dome ────────────────────────
+      const sky = createVolumetricSkyDome(THREE);
+      const skyUniforms = sky.uniforms;
+      scene.add(sky.mesh);
 
-      // ── Lights ────────────────────────────────────────────────────────
-      const hemi = new THREE.HemisphereLight(0xfff1dc, 0x3b4432, 0.92);
+      // Inject warm Subsurface Scattering (SSS) backlit translucency into foliage
+      applyFoliageSubsurfaceScattering(assets.oliveLeafMat, skyUniforms.uSunDir, 0xc9e06c, THREE);
+      applyFoliageSubsurfaceScattering(assets.sakuraLeafMat, skyUniforms.uSunDir, 0xffd2de, THREE);
+
+      // ── Lights (Golden-hour sun positioned cleanly in open upper-right sky!)
+      const hemi = new THREE.HemisphereLight(0xfff1dc, 0x3b4432, 0.96);
       scene.add(hemi);
 
-      const sun = new THREE.DirectionalLight(0xffdfb8, 2.25);
-      sun.position.set(22, 16, -20);
+      const sun = new THREE.DirectionalLight(0xffdfb8, 2.35);
+      sun.position.set(32, 22, -42);
       sun.castShadow = true;
       sun.shadow.mapSize.set(2048, 2048);
       sun.shadow.camera.near = 2;
-      sun.shadow.camera.far = 110;
-      sun.shadow.camera.left = -36;
-      sun.shadow.camera.right = 36;
-      sun.shadow.camera.top = 36;
-      sun.shadow.camera.bottom = -36;
+      sun.shadow.camera.far = 135;
+      sun.shadow.camera.left = -40;
+      sun.shadow.camera.right = 40;
+      sun.shadow.camera.top = 40;
+      sun.shadow.camera.bottom = -40;
       sun.shadow.bias = -0.0005;
       scene.add(sun);
 
@@ -416,21 +416,43 @@ export function ArchitecturalJourney({
       spaceSun.position.set(60, 95, 45);
       scene.add(spaceSun);
 
+      // Golden-hour sunburst & volumetric god-ray light shafts in open upper-right sky
       const sunFlareMat = new THREE.SpriteMaterial({
         map: sunFlareTex,
         transparent: true,
-        opacity: 0.88,
+        opacity: 0.72,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
       const sunFlare = new THREE.Sprite(sunFlareMat);
-      sunFlare.position.set(17, 13.5, -24);
-      sunFlare.scale.set(26, 26, 1);
+      sunFlare.position.set(28, 21, -46);
+      sunFlare.scale.set(24, 24, 1);
       scene.add(sunFlare);
+
+      const lightShafts = createVolumetricLightShafts(THREE);
+      scene.add(lightShafts.group);
 
       // ── World Assembly ────────────────────────────────────────────────
       const courtyard = buildCourtyardGarden(THREE, assets);
       scene.add(courtyard.group);
+
+      // Real planar mirror reflections in the courtyard reflecting pool!
+      if (ReflectorCtor) {
+        const reflector = new ReflectorCtor(new THREE.PlaneGeometry(25.0, 5.2), {
+          clipBias: 0.003,
+          textureWidth: 512,
+          textureHeight: 512,
+          color: 0x6f8694,
+        });
+        reflector.rotation.x = -Math.PI / 2;
+        reflector.position.set(0, 0.168, 5.2);
+        scene.add(reflector);
+        cleanups.push(() => reflector.dispose());
+      }
+
+      // Instanced conifers along outer garden perimeter & hillside
+      const conifers = buildInstancedConifers(THREE, assets);
+      scene.add(conifers);
 
       const treeGroups: import("three").Group[] = [];
       [
@@ -504,24 +526,30 @@ export function ArchitecturalJourney({
         cloudSprites.push({ mesh, baseX: bx, speed: 0.35 + Math.random() * 0.5, high });
       }
 
-      // Drifting golden courtyard leaves
-      const leafDriftCount = 120;
-      const ldPos = new Float32Array(leafDriftCount * 3);
-      for (let i = 0; i < leafDriftCount; i++) {
-        ldPos[i * 3] = (Math.random() - 0.5) * 34;
-        ldPos[i * 3 + 1] = Math.random() * 14;
-        ldPos[i * 3 + 2] = Math.random() * 34 - 4;
+      // 100% GPU vertex-animated sunlit pollen motes & falling leaves
+      const gpuParticles = createGpuParticles(THREE, 380);
+      scene.add(gpuParticles.points);
+
+      // ── Post-Processing Pipeline (Bloom + Velocity Motion Blur + Filmic Color Grading)
+      let composer: import("three/examples/jsm/postprocessing/EffectComposer.js").EffectComposer | null = null;
+      let afterimagePass: import("three/examples/jsm/postprocessing/AfterimagePass.js").AfterimagePass | null = null;
+      let colorGradePass: import("three/examples/jsm/postprocessing/ShaderPass.js").ShaderPass | null = null;
+      if (EffectComposerCtor && RenderPassCtor && UnrealBloomPassCtor && AfterimagePassCtor && ShaderPassCtor) {
+        composer = new EffectComposerCtor(renderer);
+        composer.addPass(new RenderPassCtor(scene, camera));
+        const bloom = new UnrealBloomPassCtor(
+          new THREE.Vector2(window.innerWidth, window.innerHeight),
+          0.24,
+          0.55,
+          0.86,
+        );
+        composer.addPass(bloom);
+        afterimagePass = new AfterimagePassCtor(0.0);
+        composer.addPass(afterimagePass);
+        colorGradePass = new ShaderPassCtor(createColorGradingShader());
+        composer.addPass(colorGradePass);
+        cleanups.push(() => composer?.dispose());
       }
-      const ldGeo = new THREE.BufferGeometry();
-      ldGeo.setAttribute("position", new THREE.BufferAttribute(ldPos, 3));
-      const ldMat = new THREE.PointsMaterial({
-        color: 0xf4b686,
-        size: 0.16,
-        transparent: true,
-        opacity: 0.75,
-        depthWrite: false,
-      });
-      scene.add(new THREE.Points(ldGeo, ldMat));
 
       // ── Timestamped Smooth Keyframe Camera & LookAt Interpolation ──────
       // Parameterized strictly by scroll progress `p` (never arc-length!) so
@@ -661,6 +689,17 @@ export function ArchitecturalJourney({
         skyUniforms.uTop.value.setRGB(top[0], top[1], top[2]);
         skyUniforms.uMid.value.setRGB(mid[0], mid[1], mid[2]);
         skyUniforms.uHorizon.value.setRGB(hor[0], hor[1], hor[2]);
+        skyUniforms.uTime.value = elapsed;
+        skyUniforms.uSunIntensity.value = Math.max(0, 1 - smoothstep(0.18, 0.30, p));
+        skyUniforms.uCloudCover.value =
+          p < 0.34
+            ? lerp(0.76, 0.25, smoothstep(0.16, 0.34, p))
+            : p < 0.88
+              ? lerp(0.18, 0.72, smoothstep(0.76, 0.88, p))
+              : lerp(0.72, 0.0, smoothstep(0.88, 0.96, p));
+        lightShafts.uniforms.uOpacity.value = Math.max(0, 1 - smoothstep(0.16, 0.28, p)) * 0.26;
+        lightShafts.uniforms.uTime.value = elapsed;
+        gpuParticles.uniforms.uOpacity.value = Math.max(0, 1 - smoothstep(0.32, 0.44, p)) * 0.85;
         fog.color.set(fogHex);
 
         // Courtyard bollards & lantern
@@ -747,6 +786,7 @@ export function ArchitecturalJourney({
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         renderer.setSize(w, h, false);
+        composer?.setSize(w, h);
       };
       resize();
       window.addEventListener("resize", resize);
@@ -764,9 +804,23 @@ export function ArchitecturalJourney({
         const dt = Math.min((now - last) / 1000, 0.05);
         last = now;
 
+        const prevSmoothed = smoothedP;
         smoothedP += (progressRef.current - smoothedP) * Math.min(1, dt * (reduced ? 22 : 6.2));
+        const scrollVelocity = Math.abs(smoothedP - prevSmoothed) / Math.max(dt, 0.008);
         pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 4.5);
         pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 4.5);
+
+        // Velocity-driven subtle cinematic motion blur (zero blur at rest, silky streak on fast scroll)
+        if (afterimagePass) {
+          afterimagePass.uniforms["damp"].value = reduced
+            ? 0
+            : Math.min(0.42, Math.max(0, scrollVelocity * 0.85));
+        }
+        if (colorGradePass) {
+          colorGradePass.uniforms["uWarmth"].value =
+            smoothedP < 0.26 ? 0.16 : smoothedP > 0.86 ? 0.04 : 0.08;
+          colorGradePass.uniforms["uTime"].value = elapsed;
+        }
 
         const clamped = Math.max(0, Math.min(1, smoothedP));
         sampleCam(clamped, tmpPos, tmpLook);
@@ -781,25 +835,20 @@ export function ArchitecturalJourney({
 
         if (!pausedRef.current) {
           elapsed += dt;
+          gpuParticles.uniforms.uTime.value = elapsed;
           treeGroups.forEach((tg, i) => {
             tg.rotation.z = Math.sin(elapsed * 0.9 + i * 1.3) * 0.014;
           });
-          for (let i = 0; i < leafDriftCount; i++) {
-            ldPos[i * 3 + 1] -= dt * 0.55;
-            ldPos[i * 3] += Math.sin(elapsed * 1.1 + i) * dt * 0.28;
-            if (ldPos[i * 3 + 1] < 0) ldPos[i * 3 + 1] = 14;
-          }
-          ldGeo.attributes.position.needsUpdate = true;
           cloudSprites.forEach((cl) => {
             cl.mesh.position.x = cl.baseX + Math.sin(elapsed * 0.07 * cl.speed) * 5;
           });
-          // Slow orbital rotation of realistic Earth + cloud deck
           earth.earthGroup.rotation.y = elapsed * 0.012;
           earth.cloudMesh.rotation.y = elapsed * 0.018;
         }
 
         applyWorldState(clamped, elapsed);
-        renderer.render(scene, camera);
+        if (composer) composer.render();
+        else renderer.render(scene, camera);
       };
 
       applyWorldState(progressRef.current, 0);
