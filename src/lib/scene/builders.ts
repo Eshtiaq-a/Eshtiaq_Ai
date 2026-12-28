@@ -885,14 +885,21 @@ export function buildLaunchRocket(
   smokeSprites: Array<{ mesh: ThreeNS.Mesh; dirX: number; dirZ: number; seed: number }>;
 } {
   const padGroup = new THREE.Group();
-  padGroup.position.set(0, 22.78, -6.2);
+  // Ground-level Orbital Launch Complex situated cleanly on open land behind the building!
+  padGroup.position.set(0, 0, -44);
+
+  // Expansive concrete Starbase launch apron + flame trench blast deck
+  const apron = new THREE.Mesh(new THREE.BoxGeometry(24, 0.35, 24), assets.concreteMat);
+  apron.position.y = 0.175;
+  apron.receiveShadow = true;
+  padGroup.add(apron);
 
   // Orbital Launch Mount (OLM) concrete/steel ring
   const deckRing = new THREE.Mesh(
-    new THREE.CylinderGeometry(5.4, 6.0, 0.5, 32),
+    new THREE.CylinderGeometry(5.4, 6.2, 1.1, 32),
     assets.darkSteelMat,
   );
-  deckRing.position.y = 0.25;
+  deckRing.position.y = 0.85;
   padGroup.add(deckRing);
 
   // Mechazilla Orbital Launch Tower with Chopstick Catch Arms
