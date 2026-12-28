@@ -523,44 +523,39 @@ export function ArchitecturalJourney({
       });
       scene.add(new THREE.Points(ldGeo, ldMat));
 
-      // ── C2 CatmullRom Spline Camera & LookAt Curves ───────────────────
-      const posCurve = new THREE.CatmullRomCurve3(
-        [
-          new THREE.Vector3(0.0, 2.5, 31.5),     // 0.00 Sunlit courtyard arrival
-          new THREE.Vector3(1.8, 2.7, 21.0),     // 0.14 Stepping stones twilight walk
-          new THREE.Vector3(-2.0, 5.4, 12.2),    // 0.27 Ascending to Floor 08
-          new THREE.Vector3(0.0, 10.65, 2.2),    // 0.37 Entering README.md workspace room
-          new THREE.Vector3(0.0, 10.62, -5.2),   // 0.45 Framing desk, laptop, plaque & cat
-          new THREE.Vector3(0.0, 10.56, -7.25),  // 0.55 Focused right on the 3D monitor carousel
-          new THREE.Vector3(0.0, 10.56, -7.25),  // 0.69 Holding steady while scrolling projects L->R
-          new THREE.Vector3(3.4, 12.2, 4.0),     // 0.77 Pulling out of studio window
-          new THREE.Vector3(10.5, 31.0, 12.5),   // 0.84 Rooftop launchpad — SpaceX Falcon 9 ready
-          new THREE.Vector3(11.0, 54.0, 15.0),   // 0.92 Tracking Falcon 9 liftoff through clouds
-          new THREE.Vector3(8.5, 92.0, 16.0),    // 1.00 Orbital space flight over realistic satellite Earth!
-        ],
-        false,
-        "centripetal",
-        0.5,
-      );
+      // ── Timestamped Smooth Keyframe Camera & LookAt Interpolation ──────
+      // Parameterized strictly by scroll progress `p` (never arc-length!) so
+      // Floor 08's README.md monitor dwell and SpaceX Falcon 9 framing lock cleanly.
+      type CamKey = { t: number; pos: [number, number, number]; look: [number, number, number] };
+      const camKeys: CamKey[] = [
+        { t: 0.0, pos: [0.0, 2.5, 31.5], look: [0.0, 6.2, -6.2] },      // 01 Sunlit courtyard arrival
+        { t: 0.15, pos: [1.8, 2.7, 21.0], look: [0.0, 7.6, -6.2] },     // 02 Stepping stones twilight
+        { t: 0.28, pos: [-2.0, 5.8, 12.0], look: [0.0, 10.4, -6.2] },   // 03 Ascending to Floor 08
+        { t: 0.39, pos: [0.0, 10.68, 1.6], look: [0.0, 10.58, -10.0] }, // 04 Entering README.md room
+        { t: 0.45, pos: [0.0, 10.62, -4.6], look: [0.0, 10.58, -10.0] }, // 05 Full desk, plaque, laptop, shelves & cat
+        { t: 0.50, pos: [0.0, 10.56, -6.35], look: [0.0, 10.56, -10.0] }, // 05 Monitor close-up (clickable!)
+        { t: 0.72, pos: [0.0, 10.56, -6.35], look: [0.0, 10.56, -10.0] }, // 05 Hold steady across L->R projects
+        { t: 0.79, pos: [4.2, 14.5, 5.5], look: [0.0, 21.0, -6.2] },    // 06 Pulling out & rising to rooftop
+        { t: 0.84, pos: [12.0, 31.5, 14.5], look: [0.0, 31.0, -6.2] },  // 06-07 SpaceX Falcon 9 on launchpad
+        { t: 0.91, pos: [13.5, 55.0, 18.0], look: [0.0, 56.0, -6.2] },  // 07 Liftoff through clouds
+        { t: 1.0, pos: [12.5, 92.5, 22.5], look: [-2.2, 92.5, -6.2] },  // 08 Full Falcon 9 + flame over Earth!
+      ];
 
-      const lookCurve = new THREE.CatmullRomCurve3(
-        [
-          new THREE.Vector3(0.0, 6.2, -6.2),     // 0.00 Modern tower & golden sunburst
-          new THREE.Vector3(0.0, 7.6, -6.2),     // 0.14 Twilight facade
-          new THREE.Vector3(0.0, 10.4, -6.2),    // 0.27 Floor 08 glass bay
-          new THREE.Vector3(0.0, 10.6, -10.0),   // 0.37 Inside README workspace
-          new THREE.Vector3(0.0, 10.56, -10.0),  // 0.45 Desk + ESHTIAQ AHMAD plaque
-          new THREE.Vector3(0.0, 10.56, -10.0),  // 0.55 Centered on clickable monitor
-          new THREE.Vector3(0.0, 10.56, -10.0),  // 0.69 Monitor showcase
-          new THREE.Vector3(0.0, 17.5, -6.2),    // 0.77 Rising toward tower roof
-          new THREE.Vector3(0.0, 31.5, -6.2),    // 0.84 SpaceX Falcon 9 on pad
-          new THREE.Vector3(0.0, 56.0, -6.2),    // 0.92 Rocket ascent
-          new THREE.Vector3(-1.2, 92.0, -10.0),  // 1.00 Rocket framed cleanly right of "Let's take off" over Earth!
-        ],
-        false,
-        "centripetal",
-        0.5,
-      );
+      const sampleCam = (p: number, outPos: import("three").Vector3, outLook: import("three").Vector3) => {
+        for (let i = 0; i < camKeys.length - 1; i++) {
+          const a = camKeys[i];
+          const b = camKeys[i + 1];
+          if (p >= a.t && p <= b.t) {
+            const k = smoothstep(a.t, b.t, p);
+            outPos.set(lerp(a.pos[0], b.pos[0], k), lerp(a.pos[1], b.pos[1], k), lerp(a.pos[2], b.pos[2], k));
+            outLook.set(lerp(a.look[0], b.look[0], k), lerp(a.look[1], b.look[1], k), lerp(a.look[2], b.look[2], k));
+            return;
+          }
+        }
+        const lastK = camKeys[camKeys.length - 1];
+        outPos.set(...lastK.pos);
+        outLook.set(...lastK.look);
+      };
 
       // ── Raycaster so clicking directly on the 3D Monitor opens the active project!
       const raycaster = new THREE.Raycaster();
@@ -774,8 +769,7 @@ export function ArchitecturalJourney({
         pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 4.5);
 
         const clamped = Math.max(0, Math.min(1, smoothedP));
-        posCurve.getPointAt(clamped, tmpPos);
-        lookCurve.getPointAt(clamped, tmpLook);
+        sampleCam(clamped, tmpPos, tmpLook);
 
         const parallaxScale = clamped > 0.44 && clamped < 0.74 ? 0.05 : 0.34;
         camera.position.set(
@@ -809,8 +803,7 @@ export function ArchitecturalJourney({
       };
 
       applyWorldState(progressRef.current, 0);
-      posCurve.getPointAt(progressRef.current, tmpPos);
-      lookCurve.getPointAt(progressRef.current, tmpLook);
+      sampleCam(progressRef.current, tmpPos, tmpLook);
       camera.position.copy(tmpPos);
       camera.lookAt(tmpLook);
       renderer.render(scene, camera);

@@ -907,7 +907,8 @@ export function buildRealisticEarth(
     opacity: 0,
   });
   const earthSphere = new THREE.Mesh(new THREE.SphereGeometry(108, 64, 48), earthMat);
-  earthSphere.rotation.set(0.32, 1.1, 0.14);
+  // Keep poles oriented vertically so mid-latitude continents fill the horizon with zero polar UV pinch
+  earthSphere.rotation.set(0.08, 1.4, 0.0);
   earthGroup.add(earthSphere);
 
   // Swirling satellite cloud deck slightly above surface
