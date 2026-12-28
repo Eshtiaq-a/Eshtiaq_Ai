@@ -13,7 +13,6 @@ import {
   makeGravelPBR,
   makeLeafSprigTexture,
   makeReadmeRoomTextures,
-  makeSatelliteEarthTextures,
   makeSunFlareTexture,
   makeWoodPBR,
   type CarouselSlide,
@@ -32,6 +31,8 @@ import {
   applyFoliageSubsurfaceScattering,
   createColorGradingShader,
   createGpuParticles,
+  createMilkyWayStarfield,
+  createRaptorPlumeMaterial,
   createVolumetricLightShafts,
   createVolumetricSkyDome,
 } from "../lib/scene/shaders";
@@ -320,7 +321,6 @@ export function ArchitecturalJourney({
       const glassTex = makeGlassFacadeTextures(THREE, pool, 14, 24);
       const cloudTex = makeCloudPuffTexture(THREE, pool);
       const sunFlareTex = makeSunFlareTexture(THREE, pool);
-      const earthTex = makeSatelliteEarthTextures(THREE, pool);
       const falconTex = makeFalconFuselageTexture(THREE, pool);
       const roomTex = makeReadmeRoomTextures(THREE, pool);
       const carousel = createMonitorCarouselRenderer(THREE, pool, slides);
@@ -476,33 +476,17 @@ export function ArchitecturalJourney({
       const studio = buildStudioRoomWithMonitor(THREE, assets, carousel.texture, roomTex);
       scene.add(studio.group);
 
-      const launch = buildLaunchRocket(THREE, assets, cloudTex, falconTex);
+      const raptorPlume = createRaptorPlumeMaterial(THREE);
+      const launch = buildLaunchRocket(THREE, assets, cloudTex, falconTex, raptorPlume.material);
       scene.add(launch.padGroup);
 
-      const earth = buildRealisticEarth(THREE, earthTex);
+      const earth = buildRealisticEarth(THREE);
       scene.add(earth.earthGroup);
+      cleanups.push(() => earth.disposeTextures());
 
-      // ── Stars & Moon ──────────────────────────────────────────────────
-      const starCount = 900;
-      const sPos = new Float32Array(starCount * 3);
-      for (let i = 0; i < starCount; i++) {
-        const theta = Math.random() * Math.PI * 2;
-        const phi = Math.random() * Math.PI * 0.62;
-        const r = 160 + Math.random() * 100;
-        sPos[i * 3] = Math.sin(phi) * Math.cos(theta) * r;
-        sPos[i * 3 + 1] = Math.cos(phi) * r + 24;
-        sPos[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * r - 10;
-      }
-      const sGeo = new THREE.BufferGeometry();
-      sGeo.setAttribute("position", new THREE.BufferAttribute(sPos, 3));
-      const sMat = new THREE.PointsMaterial({
-        color: 0xfff0c8,
-        size: 1.35,
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
-      });
-      scene.add(new THREE.Points(sGeo, sMat));
+      // ── Milky Way Galactic Band + 3,400 Pinpoint Spectral Stars ───────
+      const starfield = createMilkyWayStarfield(THREE);
+      scene.add(starfield.group);
 
       // Layered atmospheric clouds
       const cloudSprites: Array<{ mesh: import("three").Mesh; baseX: number; speed: number; high: boolean }> = [];
@@ -564,9 +548,9 @@ export function ArchitecturalJourney({
         { t: 0.50, pos: [0.0, 10.56, -6.35], look: [0.0, 10.56, -10.0] }, // 05 Monitor close-up (clickable!)
         { t: 0.72, pos: [0.0, 10.56, -6.35], look: [0.0, 10.56, -10.0] }, // 05 Hold steady across L->R projects
         { t: 0.79, pos: [4.2, 14.5, 5.5], look: [0.0, 21.0, -6.2] },    // 06 Pulling out & rising to rooftop
-        { t: 0.84, pos: [12.0, 31.5, 14.5], look: [0.0, 31.0, -6.2] },  // 06-07 SpaceX Falcon 9 on launchpad
-        { t: 0.91, pos: [13.5, 55.0, 18.0], look: [0.0, 56.0, -6.2] },  // 07 Liftoff through clouds
-        { t: 1.0, pos: [12.5, 92.5, 22.5], look: [-2.2, 92.5, -6.2] },  // 08 Full Falcon 9 + flame over Earth!
+        { t: 0.84, pos: [14.5, 32.5, 17.5], look: [0.0, 32.0, -6.2] },  // 06-07 Starship + Mechazilla on launchpad
+        { t: 0.91, pos: [16.5, 58.0, 22.0], look: [0.0, 58.5, -6.2] },  // 07 Liftoff through clouds
+        { t: 1.0, pos: [15.0, 95.5, 29.0], look: [-3.2, 95.0, -6.2] },  // 08 Full Starship + 33-Raptor plume over NASA Earth!
       ];
 
       const sampleCam = (p: number, outPos: import("three").Vector3, outLook: import("three").Vector3) => {
@@ -720,13 +704,18 @@ export function ArchitecturalJourney({
           Math.max(0, Math.min(1, (p - 0.45) / 0.29)) * Math.max(0, slidesRef.current.length - 1);
         carousel.render(sf, monitorHoveredRef.current);
 
-        // Stars, orbital sunlight & Realistic Satellite Earth horizon
-        sMat.opacity = smoothstep(0.22, 0.34, p) * (p > 0.88 ? 1.0 : 0.82);
-        const earthVis = smoothstep(0.86, 0.96, p);
+        // Milky Way galactic band, 3,400 spectral stars & Real 2K NASA Blue Marble Earth + Moon
+        const starVis = smoothstep(0.22, 0.34, p);
+        starfield.starUniforms.uOpacity.value = starVis * (p > 0.86 ? 1.0 : 0.72);
+        starfield.starUniforms.uTime.value = elapsed;
+        starfield.mwUniforms.uOpacity.value = smoothstep(0.84, 0.96, p) * 0.95;
+
+        const earthVis = smoothstep(0.84, 0.95, p);
         earth.earthMat.opacity = earthVis;
-        earth.cloudMat.opacity = earthVis * 0.72;
+        earth.cloudMat.opacity = earthVis * 0.88;
+        earth.moonMat.opacity = smoothstep(0.88, 0.97, p);
         earth.atmoUniforms.uOpacity.value = earthVis;
-        spaceSun.intensity = earthVis * 2.8;
+        spaceSun.intensity = earthVis * 3.1;
 
         // Atmospheric clouds
         const highCloudOp = smoothstep(0.78, 0.87, p) * (1 - smoothstep(0.92, 0.985, p));
@@ -737,45 +726,50 @@ export function ArchitecturalJourney({
             : lowCloudOp;
         });
 
-        // SpaceX Falcon 9 ignition, liftoff, and continuous interactive space flight!
+        // SpaceX Starship + Super Heavy ignition, Mechazilla liftoff & continuous orbital flight!
         const ignition = smoothstep(0.81, 0.85, p);
         const launchT = smoothstep(0.835, 1.0, p);
         const spaceCruise = smoothstep(0.93, 1.0, p);
-        const rocketAltitude = Math.pow(launchT, 1.65) * 66.0;
+        const rocketAltitude = Math.pow(launchT, 1.6) * 65.0;
         const rumble = ignition * (1 - launchT) * 0.08;
 
-        // Interactive cursor banking/gliding (just like Manoj's plane!) during flight
-        const cursorDriftX = spaceCruise * pointer.x * 2.4;
-        const cursorDriftY = spaceCruise * (-pointer.y * 1.4 + Math.sin(elapsed * 1.8) * 0.55);
+        // Interactive cursor banking/gliding (like Manoj's plane!) during space flight
+        const cursorDriftX = spaceCruise * pointer.x * 2.6;
+        const cursorDriftY = spaceCruise * (-pointer.y * 1.4 + Math.sin(elapsed * 1.8) * 0.5);
 
         launch.rocketGroup.position.set(
           Math.sin(elapsed * 42) * rumble + cursorDriftX,
-          0.65 + rocketAltitude + cursorDriftY,
+          0.7 + rocketAltitude + cursorDriftY,
           Math.cos(elapsed * 37) * rumble,
         );
-        launch.rocketGroup.rotation.z = -launchT * 0.16 - spaceCruise * pointer.x * 0.24;
-        launch.rocketGroup.rotation.x = spaceCruise * pointer.y * 0.16;
+        // Classic Starship pitch-over gravity turn + smooth cursor banking
+        launch.rocketGroup.rotation.z = -launchT * 0.24 - spaceCruise * pointer.x * 0.22;
+        launch.rocketGroup.rotation.x = spaceCruise * pointer.y * 0.14;
 
-        // Mach-diamond dual-layer plasma flame
-        const coreMat = launch.flameCore.material as import("three").MeshBasicMaterial;
-        const outerMat = launch.flameOuter.material as import("three").MeshBasicMaterial;
-        const flicker = 0.85 + Math.sin(elapsed * 38) * 0.15;
-        coreMat.opacity = ignition * flicker;
-        outerMat.opacity = ignition * (0.72 + Math.cos(elapsed * 29) * 0.18);
-        launch.flameCore.scale.set(1, 0.85 + ignition * 0.55 + Math.sin(elapsed * 44) * 0.15, 1);
-        launch.flameOuter.scale.set(
-          1 + Math.sin(elapsed * 26) * 0.08,
-          0.8 + ignition * 0.7 + Math.cos(elapsed * 33) * 0.2,
-          1 + Math.cos(elapsed * 26) * 0.08,
+        // Real GLSL turbulent Methalox 33-Raptor exhaust plume!
+        raptorPlume.uniforms.uTime.value = elapsed;
+        raptorPlume.uniforms.uOpacity.value = ignition;
+        launch.plumeMesh.scale.set(
+          0.95 + Math.sin(elapsed * 24) * 0.05,
+          0.65 + ignition * 0.55 + Math.sin(elapsed * 31) * 0.08,
+          0.95 + Math.cos(elapsed * 24) * 0.05,
         );
-        launch.engineLight.intensity = ignition * 115;
+        launch.raptorGlowMat.color.setHex(ignition > 0.1 ? 0xf2f8ff : 0x22262c);
+        launch.engineLight.intensity = ignition * 135;
 
+        // Billowing white/amber water-deluge launch clouds bursting symmetrically sideways at Mechazilla!
         launch.smokeSprites.forEach((sp, idx) => {
           const sm = sp.mesh.material as import("three").MeshBasicMaterial;
-          const smokeVis = ignition * (1 - smoothstep(0.90, 0.96, p));
-          sm.opacity = smokeVis * (0.5 - idx * 0.022);
-          sp.mesh.position.y = -1.8 - ((idx * 0.9 + elapsed * 7.2) % 13);
-          const spread = 1 + (Math.abs(sp.mesh.position.y) / 13) * 2.3;
+          const delugeVis = ignition * (1 - smoothstep(0.89, 0.95, p));
+          const cycle = (elapsed * 0.45 + idx * 0.18) % 1;
+          sm.opacity = delugeVis * (1 - cycle) * 0.72;
+          const radial = 2.5 + cycle * 18.0;
+          sp.mesh.position.set(
+            sp.dirX * radial,
+            0.8 + cycle * 9.5 + Math.sin(sp.seed) * 1.8,
+            sp.dirZ * radial,
+          );
+          const spread = 0.8 + cycle * 2.6;
           sp.mesh.scale.set(spread, spread * 0.75, 1);
         });
       };
