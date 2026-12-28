@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Moon, Sun } from "lucide-react";
 import {
   msUntilNextThemeFlip,
   resolveWorkspaceTheme,
@@ -14,19 +14,13 @@ const THEME_SRC: Record<WorkspaceTheme, string> = {
   night: "/github-readme/workspace-night.svg",
 };
 
-type WorkspaceSceneProps = {
-  caption?: string;
-};
-
 /**
- * Animated workspace.svg from the GitHub profile README.
+ * Animated workspace.svg synced daily from the GitHub profile README.
  * Day/night follows the visitor's local timezone (06:00–17:59 day, else night).
  */
-export function WorkspaceScene({
-  caption = "External Monitor Credits Feed — live commit movie from my GitHub profile README",
-}: WorkspaceSceneProps) {
-  const [theme, setTheme] = useState<WorkspaceTheme>("day");
-  const [zoneLabel, setZoneLabel] = useState("local time");
+export function WorkspaceScene() {
+  const [theme, setTheme] = useState<WorkspaceTheme>(() => resolveWorkspaceTheme());
+  const [zoneLabel, setZoneLabel] = useState(() => visitorTimezoneLabel());
   const [failed, setFailed] = useState(false);
   const src = `${THEME_SRC[theme]}?t=${theme}`;
 
@@ -39,16 +33,38 @@ export function WorkspaceScene({
       timer = window.setTimeout(syncTheme, msUntilNextThemeFlip());
     };
 
-    syncTheme();
+    timer = window.setTimeout(syncTheme, msUntilNextThemeFlip());
     return () => {
       if (timer) window.clearTimeout(timer);
     };
   }, []);
 
-  const themeLabel = theme === "day" ? `DAY · ${zoneLabel}` : `NIGHT · ${zoneLabel}`;
+  const altText = `Eshtiaq Ahmad pixel-art developer desk in ${theme} lighting for ${zoneLabel}, showing a laptop connected to an external monitor scrolling recent GitHub commit credits`;
 
   return (
     <div className="workspace-scene">
+      <div className="workspace-bar">
+        <div className="workspace-status-group mono">
+          <span className="pixel-badge" data-theme={theme}>
+            {theme === "day" ? (
+              <Sun size={12} aria-hidden="true" />
+            ) : (
+              <Moon size={12} aria-hidden="true" />
+            )}
+            <span>{theme === "day" ? "Day mode" : "Night mode"}</span>
+          </span>
+          <span className="workspace-zone">{zoneLabel}</span>
+        </div>
+        <a
+          className="workspace-link mono"
+          href={PROFILE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Open profile README <ExternalLink size={13} aria-hidden="true" />
+        </a>
+      </div>
+
       <div className="workspace-frame" data-theme={theme}>
         {!failed ? (
           <object
@@ -56,34 +72,31 @@ export function WorkspaceScene({
             data={src}
             type="image/svg+xml"
             className="workspace-object"
-            aria-label={`Eshtiaq Ahmad pixel-art developer workspace (${theme} mode for your local time) with MacBook connected to external monitor scrolling multi-branch commit credits`}
+            width={988}
+            height={504}
+            aria-label={altText}
             onError={() => setFailed(true)}
           >
             <img
               src={THEME_SRC[theme]}
-              alt={`Eshtiaq Ahmad pixel-art developer workspace (${theme} mode for your local time)`}
+              alt={altText}
               className="workspace-img"
               width={988}
               height={504}
+              loading="lazy"
             />
           </object>
         ) : (
           <img
             src={THEME_SRC[theme]}
-            alt={`Eshtiaq Ahmad pixel-art developer workspace (${theme} mode for your local time)`}
+            alt={altText}
             className="workspace-img"
             width={988}
             height={504}
+            loading="lazy"
           />
         )}
       </div>
-      <p className="workspace-caption mono">
-        <span className="workspace-theme-pill">{themeLabel}</span>
-        {caption}{" "}
-        <a href={PROFILE_URL} target="_blank" rel="noopener noreferrer">
-          View on GitHub <ExternalLink size={12} />
-        </a>
-      </p>
     </div>
   );
 }

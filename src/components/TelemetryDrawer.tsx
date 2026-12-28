@@ -31,8 +31,8 @@ export type TelemetryDrawerProps = {
 export function TelemetryDrawer({ open, onClose, telemetryEnabled }: TelemetryDrawerProps) {
   const reduceMotion = useReducedMotion();
   const [tab, setTab] = useState<"health" | "traces" | "logs">("health");
-  const [spans, setSpans] = useState<SpanRecord[]>(() => getRecentSpans());
-  const [logs, setLogs] = useState<LogEntry[]>(() => getRecentLogs());
+  const [spans, setSpans] = useState<readonly SpanRecord[]>(() => getRecentSpans());
+  const [logs, setLogs] = useState<readonly LogEntry[]>(() => getRecentLogs());
   const [circuits, setCircuits] = useState<CircuitBreakerSnapshot[]>(() => getAllCircuitSnapshots());
   const [pools, setPools] = useState<PoolHealthSnapshot[]>(() => getAllLoadBalancerHealth());
 
