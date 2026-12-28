@@ -3579,3 +3579,154 @@ main[id] {
     display: none;
   }
 }
+
+/* ==========================================================================
+   Seijaku Arrival Framing, Right Chapter Index Rail & Space Finale
+   ========================================================================== */
+.journey-hero-seijaku {
+  justify-content: flex-end;
+  align-items: flex-start;
+  padding: clamp(28px, 6vw, 72px);
+  padding-bottom: clamp(46px, 8vh, 88px);
+  background: linear-gradient(90deg, rgba(16, 14, 12, 0.42) 0%, rgba(16, 14, 12, 0.14) 44%, transparent 72%),
+    linear-gradient(180deg, transparent 58%, rgba(12, 11, 10, 0.36) 100%);
+}
+
+.seijaku-hero-left {
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.journey-name-seijaku {
+  margin: 0;
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: clamp(4.2rem, 8.8vw, 7.6rem);
+  font-weight: 400;
+  line-height: 0.92;
+  letter-spacing: -0.02em;
+  color: #fffaf0;
+  text-shadow: 0 8px 32px rgba(10, 10, 12, 0.45);
+}
+
+.seijaku-lead {
+  margin: 6px 0 0;
+  font-size: clamp(0.95rem, 1.35vw, 1.12rem);
+  line-height: 1.55;
+  color: rgba(255, 250, 240, 0.92);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.48);
+}
+
+.journey-sub-center {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: rgba(255, 250, 240, 0.92);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6);
+}
+
+.journey-top-caption {
+  justify-content: flex-start;
+  align-items: center;
+  text-align: center;
+  padding-top: calc(var(--nav-h) + 32px);
+  gap: 8px;
+}
+
+/* Minimal right-side chapter index rail (01..08 inspired by Seijaku) */
+.journey-chapter-rail {
+  position: absolute;
+  right: clamp(14px, 2.2vw, 32px);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.chapter-rail-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 0;
+  background: transparent;
+  border: 0;
+  color: rgba(255, 250, 240, 0.56);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: color 180ms ease;
+}
+
+.chapter-rail-btn i {
+  display: inline-block;
+  width: 14px;
+  height: 1px;
+  background: rgba(255, 250, 240, 0.4);
+  transition: width 220ms var(--ease), background-color 180ms ease;
+}
+
+.chapter-rail-btn:hover,
+.chapter-rail-btn.is-active {
+  color: #fffce1;
+}
+
+.chapter-rail-btn.is-active i {
+  width: 28px;
+  background: #fffce1;
+}
+
+/* Deep Space Rocket Finale */
+.journey-finale-space {
+  justify-content: center;
+  align-items: flex-start;
+  text-align: left;
+  padding-left: clamp(28px, 7vw, 96px);
+  background: radial-gradient(circle at 25% 50%, rgba(4, 8, 18, 0.58), transparent 60%);
+}
+
+.journey-finale-eyebrow-space {
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  color: #abff84;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.7);
+}
+
+.journey-finale-title-space {
+  margin: 0;
+  max-width: 12ch;
+  font-size: clamp(2.8rem, 6.4vw, 5.4rem);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  color: #fffce1;
+  text-shadow: 0 8px 34px rgba(0, 0, 0, 0.65);
+}
+
+.journey-finale-title-space em {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-style: italic;
+  color: #f2a272;
+}
+
+@media (max-width: 820px) {
+  .journey-chapter-rail {
+    display: none;
+  }
+
+  .journey-finale-space {
+    align-items: center;
+    text-align: center;
+    padding-left: 24px;
+  }
+}
