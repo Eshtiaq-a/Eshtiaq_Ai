@@ -482,6 +482,7 @@ export function buildStudioRoomWithMonitor(
     laptopScreen: ThreeNS.Texture;
   },
   cloudTex: ThreeNS.Texture,
+  lampBeamMat: ThreeNS.ShaderMaterial,
 ): {
   group: ThreeNS.Group;
   screenMat: ThreeNS.MeshBasicMaterial;
@@ -958,7 +959,13 @@ export function buildStudioRoomWithMonitor(
     }),
   );
   lampShade.position.set(-2.25, 2.12, -0.14);
-  deskGroup.add(lampBase, lampStem, lampShade);
+  // Subtle warm volumetric light cone spilling down from the brass desk lamp
+  const lampBeam = new THREE.Mesh(
+    new THREE.ConeGeometry(0.92, 1.12, 24, 1, true),
+    lampBeamMat,
+  );
+  lampBeam.position.set(-2.25, 1.56, -0.14);
+  deskGroup.add(lampBase, lampStem, lampShade, lampBeam);
 
   // Mechanical keyboard, mouse, PROPER Ceramic Coffee Mug with C-handle & coffee, headphone stand
   const kb = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.04, 0.34), assets.darkSteelMat);
@@ -1052,6 +1059,8 @@ export function buildLaunchRocket(
   cloudTex: ThreeNS.Texture,
   fuselageTex: ThreeNS.Texture,
   plumeMaterial: ThreeNS.ShaderMaterial,
+  padBeamMat: ThreeNS.ShaderMaterial,
+  engineVolMat: ThreeNS.ShaderMaterial,
 ): {
   padGroup: ThreeNS.Group;
   rocketGroup: ThreeNS.Group;
@@ -1077,6 +1086,15 @@ export function buildLaunchRocket(
   );
   deckRing.position.y = 0.85;
   padGroup.add(deckRing);
+
+  // Two Starbase volumetric ground searchlight cones angled up toward Starship
+  [-8.5, 8.5].forEach((sx) => {
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(3.2, 18.0, 20, 1, true), padBeamMat);
+    beam.position.set(sx * 0.52, 8.2, 3.2);
+    beam.rotation.z = sx > 0 ? 0.34 : -0.34;
+    beam.rotation.x = -0.16;
+    padGroup.add(beam);
+  });
 
   // Mechazilla Orbital Launch Tower with Chopstick Catch Arms
   const mechazilla = new THREE.Group();
@@ -1251,6 +1269,14 @@ export function buildLaunchRocket(
   );
   plumeMesh.position.y = -7.25;
   rocketGroup.add(plumeMesh);
+
+  // Soft volumetric fiery-orange engine glow cone radiating below the 33 Raptor nozzles
+  const engineVolCone = new THREE.Mesh(
+    new THREE.ConeGeometry(4.6, 15.5, 24, 1, true),
+    engineVolMat,
+  );
+  engineVolCone.position.y = -7.8;
+  rocketGroup.add(engineVolCone);
 
   const engineLight = new THREE.PointLight(0xffa96b, 0, 75, 1.3);
   engineLight.position.set(0, -2.0, 0);
