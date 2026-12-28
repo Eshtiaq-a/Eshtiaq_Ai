@@ -535,7 +535,7 @@ export function buildStudioRoomWithMonitor(
   plaqueFrame.position.set(0, 3.62, -5.23);
   const plaque = new THREE.Mesh(
     new THREE.PlaneGeometry(3.42, 0.60),
-    new THREE.MeshStandardMaterial({ map: roomTex.namePlaque, roughness: 0.92, metalness: 0.0 }),
+    new THREE.MeshBasicMaterial({ map: roomTex.namePlaque, color: 0xb8afa0 }),
   );
   plaque.position.set(0, 3.62, -5.195);
   group.add(plaqueFrame, plaque);
@@ -627,28 +627,47 @@ export function buildStudioRoomWithMonitor(
       rubik.position.set(4.58, sy + 0.265, -5.02);
       group.add(flatBook1, flatBook2, rubik);
     } else {
-      const pot = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.11, 0.09, 0.16, 12),
-        new THREE.MeshStandardMaterial({ color: 0xb05d3c, roughness: 0.85 }),
-      );
-      pot.position.set(3.05, sy + 0.12, -5.02);
-      const cactus = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.065, 0.06, 0.22, 10),
-        new THREE.MeshStandardMaterial({ color: 0x2d8a4e, roughness: 0.85 }),
-      );
-      cactus.position.set(3.05, sy + 0.27, -5.02);
-      // Small framed art + notebook on lower shelf
-      const smallFrame = new THREE.Mesh(
-        new THREE.BoxGeometry(0.32, 0.34, 0.04),
-        new THREE.MeshStandardMaterial({ color: 0x242c3d, roughness: 0.7 }),
-      );
-      smallFrame.position.set(4.15, sy + 0.21, -5.04);
-      const yellowBook = new THREE.Mesh(
-        new THREE.BoxGeometry(0.42, 0.07, 0.24),
-        new THREE.MeshStandardMaterial({ color: 0xc9a840, roughness: 0.8 }),
-      );
-      yellowBook.position.set(3.58, sy + 0.08, -5.02);
-      group.add(pot, cactus, smallFrame, yellowBook);
+      // 4 lush potted leafy plants on the lower right rack (matching the left-side monstera plant!)
+      const shelfPlants = [
+        { x: 2.96, potCol: 0xb86442, scale: 0.95, leaves: 6 },
+        { x: 3.48, potCol: 0xcbc2b0, scale: 1.05, leaves: 6 },
+        { x: 4.04, potCol: 0x3b4654, scale: 0.88, leaves: 5 },
+        { x: 4.58, potCol: 0xc47b52, scale: 1.0, leaves: 6 },
+      ];
+      shelfPlants.forEach((sp, pIdx) => {
+        const pg = new THREE.Group();
+        pg.position.set(sp.x, sy + 0.045, -5.02);
+        const pot = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.115 * sp.scale, 0.088 * sp.scale, 0.17 * sp.scale, 14),
+          new THREE.MeshStandardMaterial({ color: sp.potCol, roughness: 0.85 }),
+        );
+        pot.position.y = 0.085 * sp.scale;
+        pg.add(pot);
+        // Dark potting soil disc
+        const soil = new THREE.Mesh(
+          new THREE.CircleGeometry(0.105 * sp.scale, 12),
+          new THREE.MeshStandardMaterial({ color: 0x2a2018, roughness: 0.95 }),
+        );
+        soil.rotation.x = -Math.PI / 2;
+        soil.position.y = 0.168 * sp.scale;
+        pg.add(soil);
+        // Lush multi-leaf foliage sprigs matching the left-side plant!
+        for (let l = 0; l < sp.leaves; l++) {
+          const a = (l / sp.leaves) * Math.PI * 2 + pIdx * 0.5;
+          const leaf = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.32 * sp.scale, 0.32 * sp.scale),
+            assets.oliveLeafMat,
+          );
+          leaf.position.set(
+            Math.cos(a) * 0.095 * sp.scale,
+            (0.26 + (l % 2) * 0.08) * sp.scale,
+            Math.sin(a) * 0.095 * sp.scale,
+          );
+          leaf.rotation.set(-0.32, a, 0.18);
+          pg.add(leaf);
+        }
+        group.add(pg);
+      });
     }
   });
 
@@ -924,25 +943,71 @@ export function buildStudioRoomWithMonitor(
   screenMesh.name = "studio-monitor-screen";
   deskGroup.add(screenMesh);
 
-  // Open silver laptop to the left of the monitor (from README.md!)
-  const laptopBase = new THREE.Mesh(
-    new THREE.BoxGeometry(0.92, 0.035, 0.62),
-    new THREE.MeshStandardMaterial({ color: 0x9aa4b2, roughness: 0.35, metalness: 0.72 }),
-  );
-  laptopBase.position.set(-1.62, 1.14, -0.05);
-  const laptopLid = new THREE.Mesh(
-    new THREE.BoxGeometry(0.92, 0.62, 0.03),
-    new THREE.MeshStandardMaterial({ color: 0x8a94a2, roughness: 0.35, metalness: 0.72 }),
-  );
-  laptopLid.position.set(-1.62, 1.44, -0.36);
-  laptopLid.rotation.x = -0.18;
-  const laptopDisp = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.84, 0.54),
+  // Detailed MacBook Air M5 to the left of the monitor (satin anodized aluminum — zero white glare!,
+  // dark Magic Keyboard deck, Force Touch trackpad, hinge bar, Liquid Retina bezels & camera notch!)
+  const macbookGroup = new THREE.Group();
+  macbookGroup.position.set(-1.62, 1.12, -0.05);
+  const aluMat = new THREE.MeshStandardMaterial({ color: 0xadb6c4, roughness: 0.56, metalness: 0.48 });
+  const keyDarkMat = new THREE.MeshStandardMaterial({ color: 0x16191f, roughness: 0.78 });
+  const trackpadMat = new THREE.MeshStandardMaterial({ color: 0x8b95a5, roughness: 0.44, metalness: 0.35 });
+
+  // Razor-thin unibody aluminum base + front thumb-scoop notch
+  const mbBase = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.024, 0.66), aluMat);
+  mbBase.position.y = 0.012;
+  const mbThumbNotch = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.012, 0.02), keyDarkMat);
+  mbThumbNotch.position.set(0, 0.018, 0.328);
+  // Recessed black Magic Keyboard well + 5 subtle key rows + Force Touch trackpad
+  const mbKeyWell = new THREE.Mesh(new THREE.BoxGeometry(0.80, 0.005, 0.29), keyDarkMat);
+  mbKeyWell.position.set(0, 0.025, -0.09);
+  for (let r = 0; r < 5; r++) {
+    const row = new THREE.Mesh(
+      new THREE.BoxGeometry(0.76, 0.006, 0.036),
+      new THREE.MeshStandardMaterial({ color: 0x222630, roughness: 0.72 }),
+    );
+    row.position.set(0, 0.028, -0.20 + r * 0.054);
+    macbookGroup.add(row);
+  }
+  const mbTrackpad = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.004, 0.20), trackpadMat);
+  mbTrackpad.position.set(0, 0.025, 0.18);
+  // Black hinge clutch bar
+  const mbHinge = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.68, 12), keyDarkMat);
+  mbHinge.rotation.z = Math.PI / 2;
+  mbHinge.position.set(0, 0.028, -0.32);
+
+  // Ultra-thin aluminum display lid + black Liquid Retina bezel + signature MacBook Air M5 camera notch!
+  const mbLidGroup = new THREE.Group();
+  mbLidGroup.position.set(0, 0.028, -0.32);
+  mbLidGroup.rotation.x = -0.18;
+  const mbLidBack = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.64, 0.016), aluMat);
+  mbLidBack.position.set(0, 0.32, 0);
+  const mbBezel = new THREE.Mesh(new THREE.BoxGeometry(0.93, 0.61, 0.006), keyDarkMat);
+  mbBezel.position.set(0, 0.32, 0.009);
+  const mbScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.88, 0.56),
     new THREE.MeshBasicMaterial({ map: roomTex.laptopScreen }),
   );
-  laptopDisp.position.set(-1.62, 1.44, -0.34);
-  laptopDisp.rotation.x = -0.18;
-  deskGroup.add(laptopBase, laptopLid, laptopDisp);
+  mbScreen.position.set(0, 0.32, 0.014);
+  const mbNotch = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.028, 0.004), keyDarkMat);
+  mbNotch.position.set(0, 0.588, 0.016);
+  mbLidGroup.add(mbLidBack, mbBezel, mbScreen, mbNotch);
+
+  macbookGroup.add(mbBase, mbThumbNotch, mbKeyWell, mbTrackpad, mbHinge, mbLidGroup);
+  deskGroup.add(macbookGroup);
+
+  // Braided USB-C / Thunderbolt cable connecting MacBook Air M5 to the back of the ultrawide monitor!
+  const cableMat = new THREE.MeshStandardMaterial({ color: 0x1e222b, roughness: 0.72, metalness: 0.18 });
+  const cableCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-1.14, 1.132, -0.22), // MacBook Air right Thunderbolt port
+    new THREE.Vector3(-0.96, 1.132, -0.38),
+    new THREE.Vector3(-0.68, 1.136, -0.56), // curves neatly behind the desk edge
+    new THREE.Vector3(-0.18, 1.24, -0.58),
+    new THREE.Vector3(0.12, 1.56, -0.44),
+    new THREE.Vector3(0.18, 1.82, -0.26),   // plugs into rear input of ultrawide monitor
+  ]);
+  const usbCable = new THREE.Mesh(new THREE.TubeGeometry(cableCurve, 32, 0.011, 8, false), cableMat);
+  const usbPlugMac = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.016, 0.024), assets.darkSteelMat);
+  usbPlugMac.position.set(-1.12, 1.132, -0.22);
+  deskGroup.add(usbCable, usbPlugMac);
 
   // Soft, dull warm brass desk lamp on far left of desk (no blinding flare!)
   const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.04, 14), assets.darkSteelMat);
@@ -967,17 +1032,76 @@ export function buildStudioRoomWithMonitor(
   lampBeam.position.set(-2.25, 1.56, -0.14);
   deskGroup.add(lampBase, lampStem, lampShade, lampBeam);
 
-  // Mechanical keyboard, mouse, PROPER Ceramic Coffee Mug with C-handle & coffee, headphone stand
-  const kb = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.04, 0.34), assets.darkSteelMat);
-  kb.position.set(0.12, 1.14, 0.26);
-  const kbGlow = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.9, 0.26),
-    new THREE.MeshBasicMaterial({ color: 0x2b507a }),
+  // Desk mat + Realistic 75% Mechanical Keyboard (sculpted 3D keycaps, spacebar, Esc/Enter accents!)
+  const deskMat = new THREE.Mesh(
+    new THREE.BoxGeometry(1.62, 0.006, 0.54),
+    new THREE.MeshStandardMaterial({ color: 0x171b24, roughness: 0.92 }),
   );
-  kbGlow.rotation.x = -Math.PI / 2;
-  kbGlow.position.set(0.12, 1.162, 0.26);
-  const mouse = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.045, 0.22), assets.darkSteelMat);
-  mouse.position.set(0.84, 1.14, 0.27);
+  deskMat.position.set(0.36, 1.123, 0.26);
+  deskGroup.add(deskMat);
+
+  const kbGroup = new THREE.Group();
+  kbGroup.position.set(0.12, 1.126, 0.26);
+  kbGroup.rotation.x = 0.075;
+  const kbChassis = new THREE.Mesh(
+    new THREE.BoxGeometry(0.98, 0.036, 0.34),
+    new THREE.MeshStandardMaterial({ color: 0x1c212c, roughness: 0.52, metalness: 0.45 }),
+  );
+  kbChassis.position.y = 0.018;
+  kbGroup.add(kbChassis);
+
+  const keyAlphaMat = new THREE.MeshStandardMaterial({ color: 0x2b3242, roughness: 0.65 });
+  const keyModMat = new THREE.MeshStandardMaterial({ color: 0x1e2430, roughness: 0.65 });
+  const keyAccentMat = new THREE.MeshStandardMaterial({ color: 0xd97338, roughness: 0.58 });
+  const keyGeo = new THREE.BoxGeometry(0.048, 0.018, 0.044);
+  for (let row = 0; row < 5; row++) {
+    const kz = -0.115 + row * 0.056;
+    if (row === 4) {
+      // Bottom row: modifiers + wide 6.25u Spacebar + arrow cluster
+      [-0.41, -0.34, -0.27, 0.24, 0.31, 0.38, 0.44].forEach((kx) => {
+        const k = new THREE.Mesh(keyGeo, keyModMat);
+        k.position.set(kx, 0.043, kz);
+        kbGroup.add(k);
+      });
+      const spacebar = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.018, 0.044), keyAlphaMat);
+      spacebar.position.set(-0.02, 0.043, kz);
+      kbGroup.add(spacebar);
+    } else {
+      for (let col = 0; col < 15; col++) {
+        const kx = -0.42 + col * 0.06;
+        const isEsc = row === 0 && col === 0;
+        const isEnter = row === 2 && col === 14;
+        const isMod = col === 0 || col === 14;
+        const mat = isEsc || isEnter ? keyAccentMat : isMod ? keyModMat : keyAlphaMat;
+        const k = new THREE.Mesh(keyGeo, mat);
+        k.position.set(kx, 0.043, kz);
+        kbGroup.add(k);
+      }
+    }
+  }
+
+  // Realistic Sculpted Ergonomic Wireless Mouse (contoured dome, thumb wing, click seam & silver scroll wheel!)
+  const mouseGroup = new THREE.Group();
+  mouseGroup.position.set(0.90, 1.126, 0.27);
+  const mouseBodyMat = new THREE.MeshStandardMaterial({ color: 0x202632, roughness: 0.48, metalness: 0.25 });
+  const mouseDome = new THREE.Mesh(
+    new THREE.SphereGeometry(0.082, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.54),
+    mouseBodyMat,
+  );
+  mouseDome.scale.set(0.86, 0.58, 1.48);
+  mouseDome.position.y = 0.004;
+  // Subtle ergonomic thumb rest wing on left side
+  const thumbWing = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.014, 0.11), mouseBodyMat);
+  thumbWing.position.set(-0.065, 0.008, 0.01);
+  // Machined metallic scroll wheel protruding from center groove
+  const wheelMat = new THREE.MeshStandardMaterial({ color: 0xbac4d4, roughness: 0.32, metalness: 0.78 });
+  const scrollWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.014, 14), wheelMat);
+  scrollWheel.rotation.z = Math.PI / 2;
+  scrollWheel.position.set(0, 0.044, -0.042);
+  // Left/right click divider seam
+  const clickSeam = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.006, 0.085), keyDarkMat);
+  clickSeam.position.set(0, 0.044, -0.045);
+  mouseGroup.add(mouseDome, thumbWing, scrollWheel, clickSeam);
 
   // Proper Coffee Mug: hollow stoneware body + dark espresso inside + curved C-handle!
   const mugGroup = new THREE.Group();
@@ -1018,7 +1142,7 @@ export function buildStudioRoomWithMonitor(
 
   const hpStand = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.08, 0.48, 8), assets.darkSteelMat);
   hpStand.position.set(2.36, 1.36, 0.04);
-  deskGroup.add(kb, kbGlow, mouse, mugGroup, hpStand);
+  deskGroup.add(kbGroup, mouseGroup, mugGroup, hpStand);
 
   group.add(deskGroup);
 
