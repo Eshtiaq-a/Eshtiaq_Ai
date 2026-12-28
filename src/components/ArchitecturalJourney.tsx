@@ -688,26 +688,26 @@ export function ArchitecturalJourney({
       rightWall.position.set(5.6, 3.8, -12.5);
       scene.add(rightWall);
 
-      // Open skylight steel roof beams (stars visible straight overhead!)
-      for (let z = -2; z >= -24; z -= 4.4) {
+      // Open skylight steel roof beams & pilasters strictly BETWEEN the 4 gallery frames
+      [-4.2, -9.1, -13.7, -18.3, -22.9].forEach((z) => {
         const beam = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.26, 0.3), darkSteelMat);
         beam.position.set(0, 7.6, z);
         scene.add(beam);
-        // Architectural side pilasters
+        // Architectural side pilasters positioned between frames so artwork is 100% unobstructed
         const colL = new THREE.Mesh(new THREE.BoxGeometry(0.32, 7.6, 0.34), concreteMat);
         colL.position.set(-5.25, 3.8, z);
         scene.add(colL);
         const colR = new THREE.Mesh(new THREE.BoxGeometry(0.32, 7.6, 0.34), concreteMat);
         colR.position.set(5.25, 3.8, z);
         scene.add(colR);
-      }
+      });
 
-      // Warm backlit portal at far end of atrium
+      // Warm backlit glass end-wall closing the atrium
       const backPortal = new THREE.Mesh(
-        new THREE.PlaneGeometry(5.2, 4.4),
-        new THREE.MeshBasicMaterial({ color: 0x261d14 }),
+        new THREE.PlaneGeometry(11.2, 7.6),
+        new THREE.MeshBasicMaterial({ color: 0x1e242a }),
       );
-      backPortal.position.set(0, 2.2, -24.8);
+      backPortal.position.set(0, 3.8, -25.4);
       scene.add(backPortal);
 
       // ── 4 Physically Mounted Framed Project Displays ──────────────────

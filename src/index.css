@@ -3255,14 +3255,14 @@ main[id] {
 }
 
 .journey-sub {
-  margin: 14px 0 0;
+  margin: 26px 0 0;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   font-size: 13px;
   letter-spacing: 0.06em;
-  color: rgba(255, 252, 225, 0.88);
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.5);
+  color: rgba(255, 252, 225, 0.9);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
 }
 
 .journey-center {
@@ -3429,22 +3429,43 @@ main[id] {
 .journey-counter {
   position: absolute;
   left: 50%;
-  bottom: 24px;
+  bottom: 22px;
   transform: translateX(-50%);
   z-index: 6;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: rgba(14, 16, 15, 0.76);
+  border: 1px solid rgba(255, 252, 225, 0.2);
   font-size: 11px;
-  color: rgba(255, 252, 225, 0.88);
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6);
+  color: #fffce1;
   pointer-events: none;
 }
 
 .journey-counter strong {
   font-size: 13px;
   letter-spacing: 0.12em;
+}
+
+@media (max-width: 1480px) {
+  .nav-bar {
+    gap: 14px;
+  }
+
+  .nav-links {
+    gap: 16px;
+  }
+
+  .nav-clock {
+    font-size: 11px;
+  }
+
+  .brand span {
+    display: none;
+  }
 }
 
 /* Sunrise cloudscape finale */
