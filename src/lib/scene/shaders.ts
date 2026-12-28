@@ -522,87 +522,84 @@ export function createMilkyWayStarfield(THREE: THREE) {
 }
 
 /**
- * Continuous 3D Space-Travel Star Streaks (matching the user's radial meteor/
- * warp star-streak reference!): 180 luminous blue-white & golden-amber star
- * trails streaming endlessly past Starship from the forward deep-space horizon
- * toward the chase-cam as long as the user stays in outer space!
+ * High-speed 3D Space-Travel Warp Streaks (real 3D InstancedMesh luminous needles,
+ * NOT 1px WebGL lines!): 360 sleek starlight streaks rushing continuously from the
+ * deep-space vanishing point directly past Starship and past all 4 edges of the
+ * camera so the user viscerally feels like they are flying forward through space
+ * WITH the rocket!
  */
-export function createSpaceTravelStreaks(THREE: THREE, count = 180) {
-  const positions = new Float32Array(count * 2 * 3);
-  const colors = new Float32Array(count * 2 * 3);
-  const meta: Array<{ x: number; y: number; z: number; speed: number; len: number }> = [];
+export function createSpaceTravelStreaks(THREE: THREE, count = 360) {
+  // Tapered 3D streak needle aligned along the Z axis (thick bright head -> fine tapered tail)
+  const geo = new THREE.CylinderGeometry(0.012, 0.055, 1.0, 5, 1, false);
+  geo.rotateX(Math.PI / 2);
 
-  const palette = [
-    new THREE.Color(0xffffff),
-    new THREE.Color(0xeef5ff),
-    new THREE.Color(0xcfe4ff),
-    new THREE.Color(0xfff1d8),
-  ];
-
-  for (let i = 0; i < count; i++) {
-    // Tight, crisp forward-motion speed lines streaming visibly past Starship toward camera!
-    const angle = Math.random() * Math.PI * 2;
-    const radius = 3.2 + Math.random() * 19;
-    const x = Math.cos(angle) * radius;
-    const y = 95 + Math.sin(angle) * (radius * 0.58);
-    const z = -95 + Math.random() * 91;
-    const speed = 78 + Math.random() * 62;
-    const len = 8.5 + Math.random() * 12.0;
-    meta.push({ x, y, z, speed, len });
-
-    const c = palette[i % palette.length];
-    const base = i * 6;
-    // Crisp bright leading head
-    colors[base] = c.r;
-    colors[base + 1] = c.g;
-    colors[base + 2] = c.b;
-    // Soft visible streak tail so forward-motion lines read clearly like aerodynamic speed trails
-    colors[base + 3] = c.r * 0.25;
-    colors[base + 4] = c.g * 0.28;
-    colors[base + 5] = c.b * 0.35;
-  }
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-  geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-
-  const mat = new THREE.LineBasicMaterial({
-    vertexColors: true,
+  const mat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
     transparent: true,
     opacity: 0,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
 
-  const lines = new THREE.LineSegments(geo, mat);
+  const mesh = new THREE.InstancedMesh(geo, mat, count);
+  mesh.frustumCulled = false;
+
+  const palette = [
+    new THREE.Color(0xffffff),
+    new THREE.Color(0xdcecff),
+    new THREE.Color(0x9ecaff),
+    new THREE.Color(0xfff0d4),
+  ];
+
+  const meta: Array<{
+    x: number;
+    y: number;
+    z: number;
+    speed: number;
+    len: number;
+    thickness: number;
+  }> = [];
+
+  for (let i = 0; i < count; i++) {
+    // Tunnel around Starship & camera sightline (camera at y=104,z=-9 looking toward y=93,z=-52)
+    const angle = Math.random() * Math.PI * 2;
+    const radius = 3.6 + Math.pow(Math.random(), 0.72) * 26.0;
+    const x = Math.cos(angle) * radius;
+    const y = 96 + Math.sin(angle) * (radius * 0.62);
+    const z = -125 + Math.random() * 119;
+    const speed = 72 + Math.random() * 78;
+    const len = 4.2 + Math.random() * 10.5;
+    const thickness = 0.75 + Math.random() * 1.15;
+    meta.push({ x, y, z, speed, len, thickness });
+    mesh.setColorAt(i, palette[i % palette.length]);
+  }
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+
+  const dummy = new THREE.Object3D();
 
   const update = (dt: number, opacity: number, steerX: number, steerY: number) => {
     mat.opacity = opacity;
-    if (opacity <= 0.01) return;
-    const posAttr = geo.attributes.position as ThreeNS.BufferAttribute;
-    const arr = posAttr.array as Float32Array;
+    mesh.visible = opacity > 0.01;
+    if (!mesh.visible) return;
     for (let i = 0; i < count; i++) {
       const m = meta[i];
       m.z += m.speed * dt;
-      if (m.z > -4) {
-        m.z = -95 - Math.random() * 16;
+      if (m.z > -5) {
+        m.z = -125 - Math.random() * 20;
       }
-      const b = i * 6;
-      const sx = m.x - steerX * 2.2;
-      const sy = m.y + steerY * 1.4;
-      // Head (closer to camera)
-      arr[b] = sx;
-      arr[b + 1] = sy;
-      arr[b + 2] = m.z;
-      // Tail (trailing forward toward vanishing point)
-      arr[b + 3] = sx;
-      arr[b + 4] = sy;
-      arr[b + 5] = m.z - m.len;
+      // Subtle radial perspective expansion as streaks rush past the camera
+      const progress = Math.max(0, Math.min(1, (m.z + 125) / 120));
+      const sx = m.x * (0.85 + progress * 0.35) - steerX * 2.8;
+      const sy = m.y + steerY * 1.8;
+      dummy.position.set(sx, sy, m.z);
+      dummy.scale.set(m.thickness, m.thickness, m.len * (0.65 + progress * 0.75));
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
     }
-    posAttr.needsUpdate = true;
+    mesh.instanceMatrix.needsUpdate = true;
   };
 
-  return { lines, update };
+  return { lines: mesh, update };
 }
 
 /**
