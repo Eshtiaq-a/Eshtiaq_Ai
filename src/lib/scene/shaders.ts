@@ -476,16 +476,26 @@ export function createMilkyWayStarfield(THREE: THREE) {
         return v;
       }
       void main() {
-        // Diagonal galactic plane tilted across the upper orbital sky
+        // Rich diagonal Milky Way galactic plane with warm golden-amber core,
+        // violet-blue star-forming clouds, and dark cosmic dust rifts!
         vec3 d = normalize(vDir);
         float bandCoord = d.x * 0.62 + d.y * 0.55 - d.z * 0.35;
-        float band = exp(-bandCoord * bandCoord * 18.0);
-        vec2 uv = vec2(atan(d.z, d.x) * 2.4, d.y * 4.5);
-        float clouds = fbm(uv * 2.2);
-        float dustLane = smoothstep(0.42, 0.72, fbm(uv * 4.4 + 2.1));
-        float intensity = band * clouds * (0.45 + 0.55 * dustLane) * smoothstep(-0.05, 0.25, d.y);
-        vec3 col = mix(vec3(0.08, 0.22, 0.48), vec3(0.42, 0.65, 0.96), clouds);
-        gl_FragColor = vec4(col * intensity * 0.95, intensity * uOpacity);
+        float band = exp(-bandCoord * bandCoord * 14.0);
+        float coreGlow = exp(-bandCoord * bandCoord * 42.0) * smoothstep(-0.3, 0.45, -d.z);
+
+        vec2 uv = vec2(atan(d.z, d.x) * 2.6, d.y * 4.8);
+        float clouds = fbm(uv * 2.4);
+        float fineDust = fbm(uv * 5.2 + vec2(2.4, -1.3));
+        float darkRift = 1.0 - smoothstep(0.46, 0.72, fineDust) * 0.72;
+
+        float intensity = band * (0.35 + clouds * 0.95) * darkRift;
+        vec3 deepIndigo = vec3(0.08, 0.14, 0.36);
+        vec3 violetBlue = vec3(0.32, 0.42, 0.88);
+        vec3 warmCore = vec3(0.96, 0.72, 0.50);
+
+        vec3 col = mix(deepIndigo, violetBlue, clouds);
+        col = mix(col, warmCore, clamp(coreGlow * (0.55 + clouds * 0.7), 0.0, 0.88));
+        gl_FragColor = vec4(col * intensity * 1.25, clamp(intensity * uOpacity, 0.0, 1.0));
       }
     `,
   });
@@ -579,4 +589,88 @@ export function createMilkyWayStarfield(THREE: THREE) {
 
   group.add(new THREE.Points(sGeo, sMat));
   return { group, mwUniforms, starUniforms };
+}
+
+/**
+ * Continuous 3D Space-Travel Star Streaks (matching the user's radial meteor/
+ * warp star-streak reference!): 180 luminous blue-white & golden-amber star
+ * trails streaming endlessly past Starship from the forward deep-space horizon
+ * toward the chase-cam as long as the user stays in outer space!
+ */
+export function createSpaceTravelStreaks(THREE: THREE, count = 180) {
+  const positions = new Float32Array(count * 2 * 3);
+  const colors = new Float32Array(count * 2 * 3);
+  const meta: Array<{ x: number; y: number; z: number; speed: number; len: number }> = [];
+
+  const palette = [
+    new THREE.Color(0x9ac8ff),
+    new THREE.Color(0xeef6ff),
+    new THREE.Color(0x6eb2ff),
+    new THREE.Color(0xffc978),
+  ];
+
+  for (let i = 0; i < count; i++) {
+    // Distribute in a wide cylinder around Starship's orbital flight path (y ≈ 94)
+    const angle = Math.random() * Math.PI * 2;
+    const radius = 5.5 + Math.random() * 34;
+    const x = Math.cos(angle) * radius;
+    const y = 94 + Math.sin(angle) * (radius * 0.65);
+    const z = -110 + Math.random() * 140;
+    const speed = 42 + Math.random() * 58;
+    const len = 3.2 + Math.random() * 7.5;
+    meta.push({ x, y, z, speed, len });
+
+    const c = palette[i % palette.length];
+    const base = i * 6;
+    // Bright leading head
+    colors[base] = c.r;
+    colors[base + 1] = c.g;
+    colors[base + 2] = c.b;
+    // Soft faded tail
+    colors[base + 3] = c.r * 0.12;
+    colors[base + 4] = c.g * 0.16;
+    colors[base + 5] = c.b * 0.28;
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+
+  const mat = new THREE.LineBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+
+  const lines = new THREE.LineSegments(geo, mat);
+
+  const update = (dt: number, opacity: number, steerX: number, steerY: number) => {
+    mat.opacity = opacity;
+    if (opacity <= 0.01) return;
+    const posAttr = geo.attributes.position as ThreeNS.BufferAttribute;
+    const arr = posAttr.array as Float32Array;
+    for (let i = 0; i < count; i++) {
+      const m = meta[i];
+      m.z += m.speed * dt;
+      if (m.z > 32) {
+        m.z = -110 - Math.random() * 25;
+      }
+      const b = i * 6;
+      const sx = m.x - steerX * 2.2;
+      const sy = m.y + steerY * 1.4;
+      // Head (closer to camera)
+      arr[b] = sx;
+      arr[b + 1] = sy;
+      arr[b + 2] = m.z;
+      // Tail (trailing forward toward vanishing point)
+      arr[b + 3] = sx;
+      arr[b + 4] = sy;
+      arr[b + 5] = m.z - m.len;
+    }
+    posAttr.needsUpdate = true;
+  };
+
+  return { lines, update };
 }

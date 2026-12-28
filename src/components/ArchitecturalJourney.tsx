@@ -33,6 +33,7 @@ import {
   createGpuParticles,
   createMilkyWayStarfield,
   createRaptorPlumeMaterial,
+  createSpaceTravelStreaks,
   createVolumetricLightShafts,
   createVolumetricSkyDome,
 } from "../lib/scene/shaders";
@@ -484,9 +485,11 @@ export function ArchitecturalJourney({
       scene.add(earth.earthGroup);
       cleanups.push(() => earth.disposeTextures());
 
-      // ── Milky Way Galactic Band + 3,400 Pinpoint Spectral Stars ───────
+      // ── Milky Way Galactic Band + 3,400 Pinpoint Spectral Stars + Continuous Space-Travel Streaks
       const starfield = createMilkyWayStarfield(THREE);
       scene.add(starfield.group);
+      const spaceStreaks = createSpaceTravelStreaks(THREE, 180);
+      scene.add(spaceStreaks.lines);
 
       // Layered atmospheric clouds
       const cloudSprites: Array<{ mesh: import("three").Mesh; baseX: number; speed: number; high: boolean }> = [];
@@ -840,6 +843,12 @@ export function ArchitecturalJourney({
           });
           earth.earthGroup.rotation.y = elapsed * 0.012;
           earth.cloudMesh.rotation.y = elapsed * 0.018;
+          // Continuous outer-space star-streak flight until user scrolls past or back!
+          const streakOp = smoothstep(0.90, 0.96, clamped) * 0.88;
+          spaceStreaks.update(dt, streakOp, pointer.x, pointer.y);
+          starfield.group.rotation.z = elapsed * 0.004;
+        } else {
+          spaceStreaks.update(0, 0, 0, 0);
         }
 
         applyWorldState(clamped, elapsed);
