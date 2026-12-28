@@ -747,272 +747,311 @@ export function buildStudioRoomWithMonitor(
 }
 
 /**
- * Builds a top-tier SpaceX Falcon 9 / Starship-grade orbital launch vehicle on
- * the rooftop launchpad (y = 22.8):
- * - Panelized metallic fuselage with rivet seams, soot weathering & ESHTIAQ stencil
- * - Carbon-fiber interstage + 4 detailed waffle titanium grid fins
- * - 4 aerodynamic carbon landing legs with hydraulic struts
- * - 9-engine Octaweb Merlin cluster with glowing inner bells
- * - Bulbous payload fairing with separation seam
- * - Multi-layered Mach-diamond plasma exhaust plume + billowing smoke clouds!
+ * Builds an authentic SpaceX Starship + Super Heavy Full Stack on a Mechazilla
+ * Orbital Launch Tower (matching the user's real launch footage references!):
+ * - Super Heavy Booster: brushed stainless steel with cryo-frost bands, vertical
+ *   aerodynamic chines, 4 steel waffle grid fins, vented black hot-staging ring,
+ *   and 33 concentric glowing Raptor engine nozzles (20 outer + 10 mid + 3 center!)
+ * - Starship Upper Stage: stainless steel + black ceramic heat-shield half,
+ *   pointed ogive nosecone, 2 forward flaps + 2 large aft flaps
+ * - Mechazilla steel lattice tower with Chopstick catch arms
+ * - Custom GLSL Methalox turbulent Mach-diamond plasma plume + deluge steam clouds!
  */
 export function buildLaunchRocket(
   THREE: THREE,
   assets: SceneAssets,
   cloudTex: ThreeNS.Texture,
   fuselageTex: ThreeNS.Texture,
+  plumeMaterial: ThreeNS.ShaderMaterial,
 ): {
   padGroup: ThreeNS.Group;
   rocketGroup: ThreeNS.Group;
-  flameCore: ThreeNS.Mesh;
-  flameOuter: ThreeNS.Mesh;
+  plumeMesh: ThreeNS.Mesh;
+  raptorGlowMat: ThreeNS.MeshBasicMaterial;
   engineLight: ThreeNS.PointLight;
-  smokeSprites: Array<{ mesh: ThreeNS.Mesh; seed: number }>;
+  smokeSprites: Array<{ mesh: ThreeNS.Mesh; dirX: number; dirZ: number; seed: number }>;
 } {
   const padGroup = new THREE.Group();
   padGroup.position.set(0, 22.78, -6.2);
 
-  // Heavy steel launch mount ring + flame trench base
+  // Orbital Launch Mount (OLM) concrete/steel ring
   const deckRing = new THREE.Mesh(
-    new THREE.CylinderGeometry(5.2, 5.8, 0.45, 32),
+    new THREE.CylinderGeometry(5.4, 6.0, 0.5, 32),
     assets.darkSteelMat,
   );
-  deckRing.position.y = 0.22;
+  deckRing.position.y = 0.25;
   padGroup.add(deckRing);
 
-  // Strongback lattice truss launch tower
-  const trussGroup = new THREE.Group();
-  trussGroup.position.set(-3.4, 0, -1.0);
+  // Mechazilla Orbital Launch Tower with Chopstick Catch Arms
+  const mechazilla = new THREE.Group();
+  mechazilla.position.set(-4.2, 0, -0.8);
   [
-    [-0.45, -0.45],
-    [0.45, -0.45],
-    [-0.45, 0.45],
-    [0.45, 0.45],
+    [-0.65, -0.65],
+    [0.65, -0.65],
+    [-0.65, 0.65],
+    [0.65, 0.65],
   ].forEach(([cx, cz]) => {
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.14, 13.5, 0.14), assets.darkSteelMat);
-    beam.position.set(cx, 6.75, cz);
-    trussGroup.add(beam);
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 17.2, 0.18), assets.darkSteelMat);
+    leg.position.set(cx, 8.6, cz);
+    mechazilla.add(leg);
   });
-  for (let y = 1.2; y <= 13.0; y += 1.8) {
-    const brace = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.1, 1.05), assets.darkSteelMat);
-    brace.position.y = y;
-    trussGroup.add(brace);
+  for (let y = 1.2; y <= 16.8; y += 1.6) {
+    const ring = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.1, 1.48), assets.darkSteelMat);
+    ring.position.y = y;
+    mechazilla.add(ring);
   }
-  const umbilicalArm = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.24, 0.24), assets.darkSteelMat);
-  umbilicalArm.position.set(1.5, 10.6, 0.4);
-  trussGroup.add(umbilicalArm);
-  padGroup.add(trussGroup);
+  // Signature Mechazilla Chopstick Catch Arms
+  [-0.95, 0.95].forEach((az) => {
+    const chopstick = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.34, 0.22), assets.darkSteelMat);
+    chopstick.position.set(2.3, 12.6, az);
+    mechazilla.add(chopstick);
+  });
+  padGroup.add(mechazilla);
 
-  // ── SpaceX Falcon 9 Vehicle Group ──────────────────────────────────
+  // ── Starship + Super Heavy Full Stack ──────────────────────────────
   const rocketGroup = new THREE.Group();
-  rocketGroup.position.set(0, 0.65, 0);
+  rocketGroup.position.set(0, 0.7, 0);
 
-  const hullMat = new THREE.MeshStandardMaterial({
+  const stainlessMat = new THREE.MeshStandardMaterial({
     map: fuselageTex,
-    roughness: 0.28,
-    metalness: 0.36,
+    color: 0xe6eaef,
+    roughness: 0.26,
+    metalness: 0.82,
   });
-  const fairingMat = new THREE.MeshStandardMaterial({
-    color: 0xf4f5f7,
-    roughness: 0.24,
-    metalness: 0.28,
+  const cryoFrostMat = new THREE.MeshStandardMaterial({
+    color: 0xf4f6f9,
+    roughness: 0.52,
+    metalness: 0.22,
   });
-  const carbonMat = new THREE.MeshStandardMaterial({
-    color: 0x171a1f,
-    roughness: 0.42,
-    metalness: 0.78,
+  const heatShieldMat = new THREE.MeshStandardMaterial({
+    color: 0x13161b,
+    roughness: 0.58,
+    metalness: 0.35,
   });
   const titaniumMat = new THREE.MeshStandardMaterial({
-    color: 0x454b54,
-    roughness: 0.34,
+    color: 0x3b414a,
+    roughness: 0.32,
     metalness: 0.88,
   });
 
-  // First stage core booster
-  const stage1 = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.86, 7.6, 36), hullMat);
-  stage1.position.y = 4.2;
-  rocketGroup.add(stage1);
-
-  // External LOX/avionics cable raceway running along booster
-  const raceway = new THREE.Mesh(new THREE.BoxGeometry(0.14, 7.4, 0.14), carbonMat);
-  raceway.position.set(0.84, 4.2, 0.12);
-  rocketGroup.add(raceway);
-
-  // Black carbon-fiber interstage with recessed bevel rings
-  const interstage = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 1.35, 36), carbonMat);
-  interstage.position.y = 8.65;
-  rocketGroup.add(interstage);
-
-  // Second stage LOX/RP-1 tank
-  const stage2 = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.84, 2.35, 36), fairingMat);
-  stage2.position.y = 10.5;
-  rocketGroup.add(stage2);
-
-  // Bulbous aerodynamic payload fairing (wider than core, like real Falcon 9!)
-  const fairingShoulder = new THREE.Mesh(new THREE.CylinderGeometry(1.06, 0.84, 0.75, 36), fairingMat);
-  fairingShoulder.position.y = 12.02;
-  const fairingBody = new THREE.Mesh(new THREE.CylinderGeometry(1.06, 1.06, 1.85, 36), fairingMat);
-  fairingBody.position.y = 13.32;
-  const fairingNose = new THREE.Mesh(
-    new THREE.SphereGeometry(1.06, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.5),
-    fairingMat,
+  // 1. Super Heavy Booster (tall cryo-frosted stainless steel cylinder)
+  const boosterR = 0.86;
+  const boosterH = 9.4;
+  const booster = new THREE.Mesh(
+    new THREE.CylinderGeometry(boosterR, boosterR, boosterH, 40),
+    cryoFrostMat,
   );
-  fairingNose.scale.set(1, 1.85, 1);
-  fairingNose.position.y = 14.24;
-  // Crisp separation seam ring
-  const seamRing = new THREE.Mesh(new THREE.CylinderGeometry(1.07, 1.07, 0.06, 36), carbonMat);
-  seamRing.position.y = 12.42;
-  rocketGroup.add(fairingShoulder, fairingBody, fairingNose, seamRing);
+  booster.position.y = 4.9;
+  rocketGroup.add(booster);
 
-  // 4 Titanium Waffle Grid Fins + 4 Aerodynamic Carbon Landing Legs
+  // Stainless ring bands + dark LOX/CH4 vertical chines on Super Heavy
+  [1.4, 4.6, 7.8].forEach((ry) => {
+    const band = new THREE.Mesh(
+      new THREE.CylinderGeometry(boosterR + 0.015, boosterR + 0.015, 0.45, 40),
+      stainlessMat,
+    );
+    band.position.y = ry;
+    rocketGroup.add(band);
+  });
+  [-1, 1].forEach((side) => {
+    const chine = new THREE.Mesh(new THREE.BoxGeometry(0.18, 8.6, 0.32), titaniumMat);
+    chine.position.set(side * (boosterR + 0.04), 4.6, 0);
+    rocketGroup.add(chine);
+  });
+
+  // 4 Heavy Steel Waffle Grid Fins right beneath the hot-staging ring
   for (let i = 0; i < 4; i++) {
     const a = (i * Math.PI) / 2 + Math.PI / 4;
-
-    // Grid fin frame + crossbars
-    const finGroup = new THREE.Group();
-    finGroup.position.set(Math.cos(a) * 1.05, 8.75, Math.sin(a) * 1.05);
-    finGroup.rotation.y = -a;
-    const finFrame = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.62, 0.08), titaniumMat);
-    const finPivot = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.24, 10), carbonMat);
-    finPivot.rotation.z = Math.PI / 2;
-    finPivot.position.x = -0.22;
-    finGroup.add(finFrame, finPivot);
-    rocketGroup.add(finGroup);
-
-    // Folded Falcon 9 carbon aerodynamic landing leg fairing + hydraulic strut
-    const legGroup = new THREE.Group();
-    legGroup.position.set(Math.cos(a) * 0.92, 1.75, Math.sin(a) * 0.92);
-    legGroup.rotation.y = -a;
-    const legBody = new THREE.Mesh(new THREE.ConeGeometry(0.34, 3.1, 4), carbonMat);
-    legBody.scale.set(0.55, 1, 1.25);
-    legBody.rotation.z = 0.08;
-    legGroup.add(legBody);
-    rocketGroup.add(legGroup);
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.52, 0.1), titaniumMat);
+    fin.position.set(Math.cos(a) * 1.12, 9.25, Math.sin(a) * 1.12);
+    fin.rotation.y = -a;
+    rocketGroup.add(fin);
   }
 
-  // Octaweb 9-Engine Merlin Cluster (1 center + 8 outer ring!)
-  const octawebSkirt = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.92, 0.65, 24), carbonMat);
-  octawebSkirt.position.y = 0.42;
-  rocketGroup.add(octawebSkirt);
+  // Vented black hot-staging interstage ring
+  const hotStage = new THREE.Mesh(
+    new THREE.CylinderGeometry(boosterR + 0.01, boosterR + 0.01, 0.72, 36),
+    heatShieldMat,
+  );
+  hotStage.position.y = 9.95;
+  rocketGroup.add(hotStage);
 
-  const nozzleInnerMat = new THREE.MeshStandardMaterial({
-    color: 0x2a1a10,
-    emissive: 0xff7a22,
-    emissiveIntensity: 1.4,
-    roughness: 0.4,
-  });
-  const enginePositions: Array<[number, number]> = [[0, 0]];
-  for (let i = 0; i < 8; i++) {
-    const a = (i * Math.PI * 2) / 8;
-    enginePositions.push([Math.cos(a) * 0.56, Math.sin(a) * 0.56]);
+  // 2. Starship Upper Stage (stainless steel + black hexagonal heat-shield windward half!)
+  const shipBody = new THREE.Mesh(
+    new THREE.CylinderGeometry(boosterR, boosterR, 4.4, 40),
+    stainlessMat,
+  );
+  shipBody.position.y = 12.5;
+  rocketGroup.add(shipBody);
+
+  // Black ceramic heat-shield shell covering the front/windward 180 degrees
+  const shipTiles = new THREE.Mesh(
+    new THREE.CylinderGeometry(boosterR + 0.014, boosterR + 0.014, 4.42, 32, 1, true, -Math.PI * 0.5, Math.PI),
+    heatShieldMat,
+  );
+  shipTiles.position.y = 12.5;
+  rocketGroup.add(shipTiles);
+
+  // Pointed aerodynamic Starship ogive nosecone (stainless + black heat-shield half)
+  const nosePts: ThreeNS.Vector2[] = [];
+  for (let i = 0; i <= 14; i++) {
+    const t = i / 14;
+    const r = boosterR * Math.pow(1 - t, 0.62);
+    nosePts.push(new THREE.Vector2(Math.max(0.01, r), t * 3.1));
   }
-  enginePositions.forEach(([ex, ez]) => {
-    const bell = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.52, 14, 1, true), titaniumMat);
-    bell.position.set(ex, 0.05, ez);
-    const inner = new THREE.Mesh(new THREE.CircleGeometry(0.14, 12), nozzleInnerMat);
-    inner.rotation.x = Math.PI / 2;
-    inner.position.set(ex, -0.18, ez);
-    rocketGroup.add(bell, inner);
+  const noseGeo = new THREE.LatheGeometry(nosePts, 36);
+  const noseMesh = new THREE.Mesh(noseGeo, stainlessMat);
+  noseMesh.position.y = 14.7;
+  rocketGroup.add(noseMesh);
+
+  const noseTiles = new THREE.Mesh(
+    new THREE.LatheGeometry(nosePts, 28, -Math.PI * 0.5, Math.PI),
+    heatShieldMat,
+  );
+  noseTiles.scale.set(1.016, 1.002, 1.016);
+  noseTiles.position.y = 14.7;
+  rocketGroup.add(noseTiles);
+
+  // 2 Forward Aerodynamic Flaps + 2 Larger Aft Flaps (Starship silhouette!)
+  [-1, 1].forEach((side) => {
+    const fwdFlap = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.15, 0.09), heatShieldMat);
+    fwdFlap.position.set(side * (boosterR + 0.22), 15.65, -0.08);
+    fwdFlap.rotation.z = side * 0.28;
+    rocketGroup.add(fwdFlap);
+
+    const aftFlap = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.05, 0.11), heatShieldMat);
+    aftFlap.position.set(side * (boosterR + 0.36), 11.45, -0.08);
+    aftFlap.rotation.z = side * 0.12;
+    rocketGroup.add(aftFlap);
   });
 
-  // Multi-layered Mach-diamond Plasma Exhaust Plume (white-blue core + golden outer shock)
-  const flameCore = new THREE.Mesh(
-    new THREE.ConeGeometry(0.62, 5.4, 24, 1, true),
-    new THREE.MeshBasicMaterial({
-      color: 0xfff4d6,
-      transparent: true,
-      opacity: 0,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    }),
+  // 3. 33-ENGINE RAPTOR RING AT BASE OF SUPER HEAVY (Image 7 signature!)
+  const engineSkirt = new THREE.Mesh(
+    new THREE.CylinderGeometry(boosterR, boosterR * 0.98, 0.45, 36),
+    heatShieldMat,
   );
-  flameCore.rotation.x = Math.PI;
-  flameCore.position.y = -2.75;
-  rocketGroup.add(flameCore);
+  engineSkirt.position.y = 0.25;
+  rocketGroup.add(engineSkirt);
 
-  const flameOuter = new THREE.Mesh(
-    new THREE.ConeGeometry(1.18, 9.2, 24, 1, true),
-    new THREE.MeshBasicMaterial({
-      color: 0xff8a2b,
-      transparent: true,
-      opacity: 0,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    }),
+  const raptorGlowMat = new THREE.MeshBasicMaterial({ color: 0xeef6ff });
+  const raptorGeo = new THREE.CircleGeometry(0.085, 10);
+  const addRing = (n: number, rad: number) => {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const nozzle = new THREE.Mesh(raptorGeo, raptorGlowMat);
+      nozzle.rotation.x = Math.PI / 2;
+      nozzle.position.set(Math.cos(a) * rad, 0.01, Math.sin(a) * rad);
+      rocketGroup.add(nozzle);
+    }
+  };
+  addRing(20, 0.72); // Outer 20 fixed Raptors
+  addRing(10, 0.44); // Middle 10 gimbaling Raptors
+  addRing(3, 0.16);  // Inner 3 center Raptors
+
+  // 4. Custom GLSL Turbulent Methalox Plasma Exhaust Plume (14 units tall!)
+  const plumeMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.92, 2.35, 14.5, 32, 16, true),
+    plumeMaterial,
   );
-  flameOuter.rotation.x = Math.PI;
-  flameOuter.position.y = -4.55;
-  rocketGroup.add(flameOuter);
+  plumeMesh.position.y = -7.25;
+  rocketGroup.add(plumeMesh);
 
-  const engineLight = new THREE.PointLight(0xff9b3d, 0, 64, 1.35);
-  engineLight.position.set(0, -1.8, 0);
+  const engineLight = new THREE.PointLight(0xffa96b, 0, 75, 1.3);
+  engineLight.position.set(0, -2.0, 0);
   rocketGroup.add(engineLight);
 
-  // Billowing exhaust smoke clouds
-  const smokeSprites: Array<{ mesh: ThreeNS.Mesh; seed: number }> = [];
-  for (let i = 0; i < 18; i++) {
+  // Billowing white/amber water-deluge launch exhaust steam clouds bursting sideways!
+  const smokeSprites: Array<{ mesh: ThreeNS.Mesh; dirX: number; dirZ: number; seed: number }> = [];
+  for (let i = 0; i < 22; i++) {
     const sm = new THREE.MeshBasicMaterial({
       map: cloudTex,
       transparent: true,
       opacity: 0,
       depthWrite: false,
     });
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 3.6), sm);
-    mesh.position.set((Math.random() - 0.5) * 4.5, -1.4 - i * 0.95, (Math.random() - 0.5) * 4.5);
-    rocketGroup.add(mesh);
-    smokeSprites.push({ mesh, seed: i * 1.73 });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(7.8, 4.4), sm);
+    const angle = (i / 22) * Math.PI * 2;
+    padGroup.add(mesh);
+    smokeSprites.push({
+      mesh,
+      dirX: Math.cos(angle),
+      dirZ: Math.sin(angle) * 0.4,
+      seed: i * 1.37,
+    });
   }
 
   padGroup.add(rocketGroup);
-  return { padGroup, rocketGroup, flameCore, flameOuter, engineLight, smokeSprites };
+  return { padGroup, rocketGroup, plumeMesh, raptorGlowMat, engineLight, smokeSprites };
 }
 
 /**
- * Builds a realistic orbital satellite Earth horizon sphere (inspired by the
- * user's "Satellite Briefing" reference) with continental elevation bump map,
- * rotating swirling cloud layer, and custom Fresnel Rayleigh blue atmosphere rim!
+ * Builds a photographically realistic orbital Earth using real 2K NASA Blue Marble
+ * textures (/textures/earth_atmos_2048.jpg, clouds, night city lights, normal,
+ * specular), an electric cyan-blue Fresnel Rayleigh atmosphere limb, AND a real
+ * cratered crescent Moon hovering above the horizon (matching user's 5 orbital refs)!
  */
-export function buildRealisticEarth(
-  THREE: THREE,
-  earthTex: { map: ThreeNS.Texture; bumpMap: ThreeNS.Texture; cloudMap: ThreeNS.Texture },
-): {
+export function buildRealisticEarth(THREE: THREE): {
   earthGroup: ThreeNS.Group;
-  earthMat: ThreeNS.MeshStandardMaterial;
+  earthMat: ThreeNS.MeshPhongMaterial;
   cloudMesh: ThreeNS.Mesh;
   cloudMat: ThreeNS.MeshStandardMaterial;
+  moonMesh: ThreeNS.Mesh;
+  moonMat: ThreeNS.MeshStandardMaterial;
   atmoUniforms: { uOpacity: { value: number } };
+  disposeTextures: () => void;
 } {
-  const earthGroup = new THREE.Group();
-  earthGroup.position.set(0, -28, -118);
+  const loader = new THREE.TextureLoader();
+  const loaded: ThreeNS.Texture[] = [];
+  const load = (url: string, srgb = true) => {
+    const tex = loader.load(url);
+    if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    loaded.push(tex);
+    return tex;
+  };
 
-  const earthMat = new THREE.MeshStandardMaterial({
-    map: earthTex.map,
-    bumpMap: earthTex.bumpMap,
-    bumpScale: 1.6,
-    roughness: 0.86,
-    metalness: 0.08,
+  const dayMap = load("/textures/earth_atmos_2048.jpg", true);
+  const normalMap = load("/textures/earth_normal_2048.jpg", false);
+  const specularMap = load("/textures/earth_specular_2048.jpg", false);
+  const lightsMap = load("/textures/earth_lights_2048.png", true);
+  const cloudMap = load("/textures/earth_clouds_1024.png", true);
+  const moonMap = load("/textures/moon_1024.jpg", true);
+
+  const earthGroup = new THREE.Group();
+  // Positioned so a sweeping curved orbital Earth limb fills the lower viewport cleanly
+  earthGroup.position.set(0, -18, -118);
+
+  const earthMat = new THREE.MeshPhongMaterial({
+    map: dayMap,
+    normalMap,
+    normalScale: new THREE.Vector2(1.1, 1.1),
+    specularMap,
+    specular: new THREE.Color(0x3a648a),
+    shininess: 18,
+    emissive: new THREE.Color(0xffc778),
+    emissiveMap: lightsMap,
+    emissiveIntensity: 0.55,
     transparent: true,
     opacity: 0,
   });
-  const earthSphere = new THREE.Mesh(new THREE.SphereGeometry(108, 64, 48), earthMat);
-  // Keep poles oriented vertically so mid-latitude continents fill the horizon with zero polar UV pinch
-  earthSphere.rotation.set(0.08, 1.4, 0.0);
+  const earthSphere = new THREE.Mesh(new THREE.SphereGeometry(108, 72, 54), earthMat);
+  // Orient Asia/Pacific/Eurasia sunlit clouds & coastlines cleanly across the horizon
+  earthSphere.rotation.set(0.18, -1.9, 0.08);
   earthGroup.add(earthSphere);
 
-  // Swirling satellite cloud deck slightly above surface
+  // Real NASA swirling satellite cloud layer slightly above surface
   const cloudMat = new THREE.MeshStandardMaterial({
-    map: earthTex.cloudMap,
+    map: cloudMap,
     transparent: true,
     opacity: 0,
     depthWrite: false,
-    roughness: 0.95,
+    roughness: 0.92,
   });
-  const cloudMesh = new THREE.Mesh(new THREE.SphereGeometry(109.1, 56, 40), cloudMat);
+  const cloudMesh = new THREE.Mesh(new THREE.SphereGeometry(109.2, 64, 48), cloudMat);
+  cloudMesh.rotation.copy(earthSphere.rotation);
   earthGroup.add(cloudMesh);
 
-  // Fresnel Rayleigh blue atmospheric halo around the curved horizon limb!
+  // Intense electric cyan-blue Fresnel Rayleigh atmosphere limb (matching Images 1-4!)
   const atmoUniforms = { uOpacity: { value: 0 } };
   const atmoMat = new THREE.ShaderMaterial({
     uniforms: atmoUniforms,
@@ -1035,14 +1074,36 @@ export function buildRealisticEarth(
       varying vec3 vNormal;
       varying vec3 vViewDir;
       void main() {
-        float rim = pow(clamp(0.72 - dot(vNormal, vViewDir), 0.0, 1.0), 3.2);
-        vec3 col = mix(vec3(0.24, 0.56, 0.96), vec3(0.75, 0.9, 1.0), rim);
-        gl_FragColor = vec4(col, rim * uOpacity * 1.45);
+        float rim = pow(clamp(0.76 - dot(vNormal, vViewDir), 0.0, 1.0), 3.6);
+        vec3 deepBlue = vec3(0.12, 0.48, 0.98);
+        vec3 cyanEdge = vec3(0.58, 0.88, 1.0);
+        vec3 col = mix(deepBlue, cyanEdge, rim);
+        gl_FragColor = vec4(col, rim * uOpacity * 1.9);
       }
     `,
   });
-  const atmoSphere = new THREE.Mesh(new THREE.SphereGeometry(114.2, 56, 40), atmoMat);
-  earthGroup.add(atmoSphere);
+  earthGroup.add(new THREE.Mesh(new THREE.SphereGeometry(114.6, 64, 48), atmoMat));
 
-  return { earthGroup, earthMat, cloudMesh, cloudMat, atmoUniforms };
+  // Real cratered crescent Moon hovering above the Earth limb (Image 5!)
+  const moonMat = new THREE.MeshStandardMaterial({
+    map: moonMap,
+    roughness: 0.92,
+    metalness: 0.02,
+    transparent: true,
+    opacity: 0,
+  });
+  const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(3.8, 36, 28), moonMat);
+  moonMesh.position.set(-28, 128, -52);
+  earthGroup.add(moonMesh);
+
+  return {
+    earthGroup,
+    earthMat,
+    cloudMesh,
+    cloudMat,
+    moonMesh,
+    moonMat,
+    atmoUniforms,
+    disposeTextures: () => loaded.forEach((t) => t.dispose()),
+  };
 }
