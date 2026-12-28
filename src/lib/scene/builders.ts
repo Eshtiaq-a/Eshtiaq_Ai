@@ -41,25 +41,27 @@ export function buildBotanicalTree(
   const sc = opts.scale ?? 1;
   group.scale.setScalar(sc);
 
-  // Main curved/tapered trunk
+  // Natural slender tapered trunk (not bulky!)
   const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.18, 0.34, 3.6, 10),
+    new THREE.CylinderGeometry(0.11, 0.22, 3.2, 10),
     assets.barkMat,
   );
-  trunk.position.y = 1.8;
+  trunk.position.y = 1.6;
   trunk.rotation.z = (rnd() - 0.5) * 0.1;
   trunk.castShadow = true;
   trunk.receiveShadow = true;
   group.add(trunk);
 
-  // Primary & secondary limbs radiating upward
+  // Organic radiating primary & secondary boughs
   const branchTips: Array<ThreeNS.Vector3> = [];
   const branchSpecs = [
-    { rx: 0.42, rz: 0.52, len: 2.5, y: 3.0 },
-    { rx: -0.38, rz: -0.48, len: 2.7, y: 3.1 },
-    { rx: 0.45, rz: -0.35, len: 2.3, y: 3.25 },
-    { rx: -0.44, rz: 0.36, len: 2.4, y: 3.2 },
-    { rx: 0.12, rz: -0.08, len: 2.6, y: 3.4 },
+    { rx: 0.48, rz: 0.56, len: 2.4, y: 2.55 },
+    { rx: -0.44, rz: -0.52, len: 2.6, y: 2.65 },
+    { rx: 0.5, rz: -0.42, len: 2.25, y: 2.75 },
+    { rx: -0.48, rz: 0.42, len: 2.35, y: 2.7 },
+    { rx: 0.16, rz: -0.12, len: 2.45, y: 2.9 },
+    { rx: -0.22, rz: 0.62, len: 1.9, y: 2.45 },
+    { rx: 0.25, rz: -0.62, len: 1.95, y: 2.5 },
   ];
 
   branchSpecs.forEach((b) => {
@@ -67,7 +69,7 @@ export function buildBotanicalTree(
     pivot.position.y = b.y;
     pivot.rotation.set(b.rx + (rnd() - 0.5) * 0.16, rnd() * Math.PI * 2, b.rz + (rnd() - 0.5) * 0.16);
     const limb = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.06, 0.14, b.len, 7),
+      new THREE.CylinderGeometry(0.035, 0.09, b.len, 7),
       assets.barkMat,
     );
     limb.position.y = b.len * 0.5;
@@ -75,14 +77,14 @@ export function buildBotanicalTree(
     pivot.add(limb);
     group.add(pivot);
 
-    // Compute world-local crown tip for foliage clustering
+    const mid = new THREE.Vector3(0, b.len * 0.65, 0).applyEuler(pivot.rotation).add(pivot.position);
     const tip = new THREE.Vector3(0, b.len, 0).applyEuler(pivot.rotation).add(pivot.position);
-    branchTips.push(tip);
+    branchTips.push(mid, tip);
   });
 
-  // Dense canopy of instanced crossed leaf-sprig cards
-  const leafCount = 136;
-  const cardGeo = new THREE.PlaneGeometry(1.48, 1.48);
+  // Lush, super-dense canopy of 320 instanced crossed botanical leaf-sprig cards!
+  const leafCount = 320;
+  const cardGeo = new THREE.PlaneGeometry(1.72, 1.72);
   const leafMat = opts.kind === "olive" ? assets.oliveLeafMat : assets.sakuraLeafMat;
   const leaves = new THREE.InstancedMesh(cardGeo, leafMat, leafCount);
   leaves.castShadow = true;
@@ -91,26 +93,96 @@ export function buildBotanicalTree(
   const dummy = new THREE.Object3D();
   for (let i = 0; i < leafCount; i++) {
     const tip = branchTips[i % branchTips.length];
-    const radius = 0.55 + rnd() * 1.45;
+    const radius = 0.25 + rnd() * 1.55;
     const theta = rnd() * Math.PI * 2;
-    const phi = rnd() * Math.PI * 0.72;
+    const phi = rnd() * Math.PI * 0.78;
     dummy.position.set(
       tip.x + Math.sin(phi) * Math.cos(theta) * radius,
-      tip.y + (Math.cos(phi) * 0.75 + 0.15) * radius,
+      tip.y + (Math.cos(phi) * 0.72 + 0.18) * radius,
       tip.z + Math.sin(phi) * Math.sin(theta) * radius,
     );
     dummy.rotation.set(
-      (rnd() - 0.5) * 1.3,
+      (rnd() - 0.5) * 1.4,
       rnd() * Math.PI * 2,
-      (rnd() - 0.5) * 1.2,
+      (rnd() - 0.5) * 1.3,
     );
-    const sCard = 0.72 + rnd() * 0.62;
+    const sCard = 0.8 + rnd() * 0.72;
     dummy.scale.setScalar(sCard);
     dummy.updateMatrix();
     leaves.setMatrixAt(i, dummy.matrix);
   }
   leaves.instanceMatrix.needsUpdate = true;
   group.add(leaves);
+
+  return group;
+}
+
+/**
+ * Instanced Conifers (Japanese cypress / pine grove) lining the outer garden
+ * walls & hillside silhouette — 100% InstancedMesh for silky 60fps performance
+ * with real soft shadows!
+ */
+export function buildInstancedConifers(THREE: THREE, assets: SceneAssets): ThreeNS.Group {
+  const group = new THREE.Group();
+  const placements: Array<[number, number, number]> = [
+    [-22, 26, 1.15], [-24, 18, 1.35], [-23, 8, 1.2], [-21, -2, 1.05],
+    [22, 25, 1.25], [24, 16, 1.4], [23, 7, 1.15], [21, -3, 1.1],
+    [-16, -18, 1.45], [17, -19, 1.5], [-28, 12, 1.3], [28, 11, 1.35],
+    [-19, 31, 0.95], [19, 30, 1.0],
+  ];
+
+  const count = placements.length;
+  const trunkIm = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.12, 0.24, 3.4, 7),
+    assets.barkMat,
+    count,
+  );
+  trunkIm.castShadow = true;
+  trunkIm.receiveShadow = true;
+
+  const needleMat = new THREE.MeshStandardMaterial({
+    color: 0x263b22,
+    roughness: 0.88,
+    metalness: 0.04,
+  });
+
+  // 4 tiered conical conifer bough layers per tree (all instanced!)
+  const tierGeos = [
+    { r: 2.1, h: 2.6, y: 2.8 },
+    { r: 1.75, h: 2.5, y: 4.5 },
+    { r: 1.35, h: 2.4, y: 6.1 },
+    { r: 0.85, h: 2.2, y: 7.5 },
+  ];
+  const tierMeshes = tierGeos.map((tg) => {
+    const im = new THREE.InstancedMesh(new THREE.ConeGeometry(tg.r, tg.h, 9), needleMat, count);
+    im.castShadow = true;
+    im.receiveShadow = true;
+    return { im, y: tg.y };
+  });
+
+  const dummy = new THREE.Object3D();
+  placements.forEach(([x, z, sc], i) => {
+    dummy.position.set(x, 1.7 * sc, z);
+    dummy.rotation.set(0, i * 0.9, 0);
+    dummy.scale.setScalar(sc);
+    dummy.updateMatrix();
+    trunkIm.setMatrixAt(i, dummy.matrix);
+
+    tierMeshes.forEach((tm, ti) => {
+      dummy.position.set(x, tm.y * sc, z);
+      dummy.rotation.set(0, i * 1.1 + ti * 0.5, 0);
+      dummy.scale.setScalar(sc);
+      dummy.updateMatrix();
+      tm.im.setMatrixAt(i, dummy.matrix);
+    });
+  });
+
+  trunkIm.instanceMatrix.needsUpdate = true;
+  group.add(trunkIm);
+  tierMeshes.forEach((tm) => {
+    tm.im.instanceMatrix.needsUpdate = true;
+    group.add(tm.im);
+  });
 
   return group;
 }
@@ -146,11 +218,13 @@ export function buildCourtyardGarden(
   gravelPlaza.receiveShadow = true;
   group.add(gravelPlaza);
 
-  // 10 Individual beveled 3D dark basalt stepping stones (Seijaku signature!)
+  // 10 Individual sculpted dark basalt stepping stones with procedural bump detail
   const stoneMat = new THREE.MeshStandardMaterial({
     color: 0x45413a,
-    roughness: 0.88,
-    metalness: 0.06,
+    bumpMap: assets.concreteMat.bumpMap,
+    bumpScale: 0.14,
+    roughness: 0.86,
+    metalness: 0.08,
   });
   for (let i = 0; i < 10; i++) {
     const z = 28.5 - i * 2.55;
@@ -354,19 +428,34 @@ export function buildModernTower(THREE: THREE, assets: SceneAssets): ThreeNS.Gro
     group.add(fin);
   });
 
-  // Flanking neighbor silhouette towers in the misty distance for city depth
+  // Flanking neighbor architectural glass-and-concrete towers (fully textured, no flat boxes!)
   [
     { x: -24, z: -22, w: 9, h: 18 },
     { x: 25, z: -20, w: 10, h: 21 },
     { x: -18, z: -36, w: 12, h: 24 },
     { x: 19, z: -38, w: 11, h: 27 },
   ].forEach((t) => {
-    const m = new THREE.Mesh(
+    const body = new THREE.Mesh(
       new THREE.BoxGeometry(t.w, t.h, t.w * 0.8),
-      new THREE.MeshStandardMaterial({ color: 0x3b444c, roughness: 0.78, metalness: 0.25 }),
+      assets.glassFacadeMat,
     );
-    m.position.set(t.x, t.h / 2, t.z);
-    group.add(m);
+    body.position.set(t.x, t.h / 2, t.z);
+    body.castShadow = true;
+    body.receiveShadow = true;
+    group.add(body);
+
+    // Concrete roof parapet crown + mid-height architectural ledge
+    const crown = new THREE.Mesh(
+      new THREE.BoxGeometry(t.w + 0.6, 0.55, t.w * 0.8 + 0.6),
+      assets.concreteMat,
+    );
+    crown.position.set(t.x, t.h + 0.2, t.z);
+    const midLedge = new THREE.Mesh(
+      new THREE.BoxGeometry(t.w + 0.4, 0.35, t.w * 0.8 + 0.4),
+      assets.concreteMat,
+    );
+    midLedge.position.set(t.x, t.h * 0.52, t.z);
+    group.add(crown, midLedge);
   });
 
   return group;
