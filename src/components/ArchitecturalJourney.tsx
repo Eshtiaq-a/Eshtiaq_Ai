@@ -31,10 +31,10 @@ import {
   applyFoliageSubsurfaceScattering,
   createColorGradingShader,
   createGpuParticles,
-  createMilkyWayNebulaField,
   createMilkyWayStarfield,
   createRaptorPlumeMaterial,
   createSpaceTravelStreaks,
+  createVolumetricConeMaterial,
   createVolumetricLightShafts,
   createVolumetricSkyDome,
 } from "../lib/scene/shaders";
@@ -89,13 +89,14 @@ const FALLBACK_SLIDES: CarouselSlide[] = [
 
 const CHAPTER_MARKERS = [
   { id: "01", label: "Arrival", t: 0.0 },
-  { id: "02", label: "Twilight", t: 0.16 },
-  { id: "03", label: "Floor 08", t: 0.30 },
-  { id: "04", label: "Workspace", t: 0.40 },
-  { id: "05", label: "Monitor", t: 0.54 },
-  { id: "06", label: "Launchpad", t: 0.78 },
-  { id: "07", label: "Liftoff", t: 0.87 },
-  { id: "08", label: "Take off", t: 0.96 },
+  { id: "02", label: "Twilight", t: 0.14 },
+  { id: "03", label: "Floor 08", t: 0.27 },
+  { id: "04", label: "Workspace", t: 0.37 },
+  { id: "05", label: "Monitor", t: 0.50 },
+  { id: "06", label: "Launchpad", t: 0.72 },
+  { id: "07", label: "Liftoff", t: 0.80 },
+  { id: "08", label: "Orbit", t: 0.88 },
+  { id: "09", label: "Outer Space", t: 0.96 },
 ];
 
 function smoothstep(edge0: number, edge1: number, x: number) {
@@ -475,24 +476,33 @@ export function ArchitecturalJourney({
       const tower = buildModernTower(THREE, assets);
       scene.add(tower);
 
-      const studio = buildStudioRoomWithMonitor(THREE, assets, carousel.texture, roomTex, cloudTex);
+      const lampVol = createVolumetricConeMaterial(THREE, 0xffc66e);
+      const studio = buildStudioRoomWithMonitor(THREE, assets, carousel.texture, roomTex, cloudTex, lampVol.material);
       scene.add(studio.group);
 
       const raptorPlume = createRaptorPlumeMaterial(THREE);
-      const launch = buildLaunchRocket(THREE, assets, cloudTex, falconTex, raptorPlume.material);
+      const padBeamVol = createVolumetricConeMaterial(THREE, 0xc8ddff);
+      const engineVol = createVolumetricConeMaterial(THREE, 0xff7e24);
+      const launch = buildLaunchRocket(
+        THREE,
+        assets,
+        cloudTex,
+        falconTex,
+        raptorPlume.material,
+        padBeamVol.material,
+        engineVol.material,
+      );
       scene.add(launch.padGroup);
 
       const earth = buildRealisticEarth(THREE);
       scene.add(earth.earthGroup);
       cleanups.push(() => earth.disposeTextures());
 
-      // ── Milky Way Galactic Band + 3,400 Pinpoint Spectral Stars + Continuous Space-Travel Streaks & 3D Nebulae
+      // ── Pure Deep-Black Outer Space Starfield (4,600 crisp stars + 340 streaming star trails, ZERO purple fog!)
       const starfield = createMilkyWayStarfield(THREE);
       scene.add(starfield.group);
-      const spaceStreaks = createSpaceTravelStreaks(THREE, 320);
+      const spaceStreaks = createSpaceTravelStreaks(THREE, 340);
       scene.add(spaceStreaks.lines);
-      const milkyWayField = createMilkyWayNebulaField(THREE, cloudTex, 48);
-      scene.add(milkyWayField.group);
 
       // Layered atmospheric clouds
       const cloudSprites: Array<{ mesh: import("three").Mesh; baseX: number; speed: number; high: boolean }> = [];
@@ -522,18 +532,19 @@ export function ArchitecturalJourney({
 
       // ── Post-Processing Pipeline (Bloom + Velocity Motion Blur + Filmic Color Grading)
       let composer: import("three/examples/jsm/postprocessing/EffectComposer.js").EffectComposer | null = null;
+      let bloomPass: import("three/examples/jsm/postprocessing/UnrealBloomPass.js").UnrealBloomPass | null = null;
       let afterimagePass: import("three/examples/jsm/postprocessing/AfterimagePass.js").AfterimagePass | null = null;
       let colorGradePass: import("three/examples/jsm/postprocessing/ShaderPass.js").ShaderPass | null = null;
       if (EffectComposerCtor && RenderPassCtor && UnrealBloomPassCtor && AfterimagePassCtor && ShaderPassCtor) {
         composer = new EffectComposerCtor(renderer);
         composer.addPass(new RenderPassCtor(scene, camera));
-        const bloom = new UnrealBloomPassCtor(
+        bloomPass = new UnrealBloomPassCtor(
           new THREE.Vector2(window.innerWidth, window.innerHeight),
-          0.1,
-          0.4,
-          1.15,
+          0.28,
+          0.48,
+          1.08,
         );
-        composer.addPass(bloom);
+        composer.addPass(bloomPass);
         afterimagePass = new AfterimagePassCtor(0.0);
         composer.addPass(afterimagePass);
         colorGradePass = new ShaderPassCtor(createColorGradingShader());
@@ -546,17 +557,18 @@ export function ArchitecturalJourney({
       // Floor 08's README.md monitor dwell and SpaceX Falcon 9 framing lock cleanly.
       type CamKey = { t: number; pos: [number, number, number]; look: [number, number, number] };
       const camKeys: CamKey[] = [
-        { t: 0.0, pos: [0.0, 2.5, 31.5], look: [0.0, 6.2, -6.2] },      // 01 Sunlit courtyard arrival
-        { t: 0.15, pos: [1.8, 2.7, 21.0], look: [0.0, 7.6, -6.2] },     // 02 Stepping stones twilight
-        { t: 0.28, pos: [-2.0, 5.8, 12.0], look: [0.0, 10.4, -6.2] },   // 03 Ascending to Floor 08
-        { t: 0.39, pos: [0.0, 10.68, 1.6], look: [0.0, 10.58, -10.0] }, // 04 Entering README.md room
-        { t: 0.45, pos: [0.0, 10.62, -4.6], look: [0.0, 10.58, -10.0] }, // 05 Full desk, plaque, laptop, shelves & cat
-        { t: 0.50, pos: [0.0, 10.56, -6.35], look: [0.0, 10.56, -10.0] }, // 05 Monitor close-up (clickable!)
-        { t: 0.72, pos: [0.0, 10.56, -6.35], look: [0.0, 10.56, -10.0] }, // 05 Hold steady across L->R projects
-        { t: 0.78, pos: [14.5, 11.5, -14.0], look: [0.0, 9.0, -44.0] },  // 06 Gliding past the tower to the ground launchpad behind it
-        { t: 0.84, pos: [15.5, 9.5, -21.5], look: [0.0, 10.0, -44.0] },  // 06-07 Ground-level Starbase launchpad (y = 0, z = -44)
-        { t: 0.91, pos: [8.0, 48.0, -18.0], look: [0.0, 50.0, -44.0] },  // 07 Liftoff ascending through clouds into upper stratosphere
-        { t: 1.0, pos: [0.0, 104.0, -18.0], look: [0.0, 96.0, -52.0] },  // 08 Outer space (>60km): chase-cam Starship over curved NASA Earth!
+        { t: 0.0, pos: [0.0, 2.5, 31.5], look: [0.0, 6.2, -6.2] },       // 01 Sunlit courtyard arrival
+        { t: 0.14, pos: [1.8, 2.7, 21.0], look: [0.0, 7.6, -6.2] },      // 02 Stepping stones twilight
+        { t: 0.27, pos: [-2.0, 5.8, 12.0], look: [0.0, 10.4, -6.2] },    // 03 Ascending to Floor 08
+        { t: 0.36, pos: [0.0, 10.68, 1.6], look: [0.0, 10.58, -10.0] },  // 04 Entering README.md room
+        { t: 0.42, pos: [0.0, 10.62, -4.6], look: [0.0, 10.58, -10.0] }, // 04 Full desk, plaque, laptop, shelves & cat
+        { t: 0.47, pos: [0.0, 10.56, -6.35], look: [0.0, 10.56, -10.0] },// 05 Monitor close-up (clickable!)
+        { t: 0.66, pos: [0.0, 10.56, -6.35], look: [0.0, 10.56, -10.0] },// 05 Hold steady across L->R projects
+        { t: 0.72, pos: [15.5, 9.5, -21.5], look: [0.0, 10.0, -44.0] },  // 06 Ground-level Starbase launchpad behind tower
+        { t: 0.80, pos: [9.5, 42.0, -18.0], look: [0.0, 44.0, -44.0] },  // 07 Liftoff ascending through clouds
+        { t: 0.88, pos: [2.0, 88.0, -18.0], look: [0.0, 84.0, -48.0] },  // 08 Orbit exit: passing Earth's curved atmosphere
+        { t: 0.95, pos: [0.0, 104.0, -9.0], look: [0.0, 93.0, -52.0] },  // 09 Deep outer space: pure black starfield + full fiery plume!
+        { t: 1.0, pos: [0.0, 104.0, -9.0], look: [0.0, 93.0, -52.0] },   // 09 Hold infinite outer space flight
       ];
 
       const sampleCam = (p: number, outPos: import("three").Vector3, outLook: import("three").Vector3) => {
@@ -644,8 +656,8 @@ export function ArchitecturalJourney({
           sun.intensity = lerp(2.25, 1.35, k);
           sunFlareMat.opacity = lerp(0.88, 0.65, k);
           assets.glassFacadeMat.emissiveIntensity = lerp(0.12, 0.55, k);
-        } else if (p < 0.76) {
-          const k = smoothstep(0.18, 0.32, p);
+        } else if (p < 0.70) {
+          const k = smoothstep(0.18, 0.30, p);
           top = lerpHex("#242c4c", "#080d1a", k);
           mid = lerpHex("#995758", "#121c30", k);
           hor = lerpHex("#e58145", "#1e2a3f", k);
@@ -654,24 +666,25 @@ export function ArchitecturalJourney({
           sun.intensity = lerp(1.35, 0.3, k);
           sunFlareMat.opacity = lerp(0.65, 0, k);
           assets.glassFacadeMat.emissiveIntensity = lerp(0.55, 1.05, k);
-        } else if (p < 0.89) {
-          const k = smoothstep(0.76, 0.89, p);
-          top = lerpHex("#080d1a", "#141f40", k);
-          mid = lerpHex("#121c30", "#7c5868", k);
-          hor = lerpHex("#1e2a3f", "#e8a878", k);
-          fogHex = "#483a4a";
-          fog.density = lerp(0.005, 0.0025, k);
-          sun.intensity = lerp(0.3, 1.5, k);
+        } else if (p < 0.82) {
+          const k = smoothstep(0.70, 0.82, p);
+          top = lerpHex("#080d1a", "#101830", k);
+          mid = lerpHex("#121c30", "#4a384c", k);
+          hor = lerpHex("#1e2a3f", "#b07458", k);
+          fogHex = "#2e2836";
+          fog.density = lerp(0.005, 0.0022, k);
+          sun.intensity = lerp(0.3, 1.4, k);
           sunFlareMat.opacity = 0;
           assets.glassFacadeMat.emissiveIntensity = lerp(1.05, 0.35, k);
         } else {
-          const k = smoothstep(0.88, 0.93, p);
-          top = lerpHex("#141f40", "#010206", k);
-          mid = lerpHex("#7c5868", "#010207", k);
-          hor = lerpHex("#e8a878", "#02040a", k);
-          fogHex = "#010206";
-          fog.density = lerp(0.0025, 0.00008, k);
-          sun.intensity = lerp(1.5, 2.0, k);
+          // Chapter 08 -> 09: transition cleanly into 100% pure pitch-black outer space (#000000)!
+          const k = smoothstep(0.82, 0.91, p);
+          top = lerpHex("#101830", "#000000", k);
+          mid = lerpHex("#4a384c", "#000000", k);
+          hor = lerpHex("#b07458", "#000000", k);
+          fogHex = "#000000";
+          fog.density = lerp(0.0022, 0.0, k);
+          sun.intensity = lerp(1.4, 1.8, k);
           sunFlareMat.opacity = 0;
           assets.glassFacadeMat.emissiveIntensity = 0.2;
         }
@@ -680,30 +693,31 @@ export function ArchitecturalJourney({
         skyUniforms.uMid.value.setRGB(mid[0], mid[1], mid[2]);
         skyUniforms.uHorizon.value.setRGB(hor[0], hor[1], hor[2]);
         skyUniforms.uTime.value = elapsed;
-        skyUniforms.uSunIntensity.value = Math.max(0, 1 - smoothstep(0.18, 0.30, p));
+        skyUniforms.uSunIntensity.value = Math.max(0, 1 - smoothstep(0.18, 0.28, p));
         skyUniforms.uCloudCover.value =
-          p < 0.34
-            ? lerp(0.76, 0.25, smoothstep(0.16, 0.34, p))
-            : p < 0.86
-              ? lerp(0.18, 0.72, smoothstep(0.76, 0.86, p))
-              : lerp(0.72, 0.0, smoothstep(0.86, 0.91, p));
-        lightShafts.uniforms.uOpacity.value = Math.max(0, 1 - smoothstep(0.16, 0.28, p)) * 0.26;
+          p < 0.32
+            ? lerp(0.76, 0.25, smoothstep(0.15, 0.32, p))
+            : p < 0.80
+              ? lerp(0.18, 0.65, smoothstep(0.70, 0.80, p))
+              : lerp(0.65, 0.0, smoothstep(0.80, 0.86, p));
+        lightShafts.uniforms.uOpacity.value = Math.max(0, 1 - smoothstep(0.16, 0.28, p)) * 0.38;
         lightShafts.uniforms.uTime.value = elapsed;
-        gpuParticles.uniforms.uOpacity.value = Math.max(0, 1 - smoothstep(0.32, 0.44, p)) * 0.85;
+        gpuParticles.uniforms.uOpacity.value = Math.max(0, 1 - smoothstep(0.30, 0.42, p)) * 0.85;
         fog.color.set(fogHex);
 
         // Courtyard bollards & lantern
-        const nightGarden = smoothstep(0.12, 0.28, p) * (1 - smoothstep(0.42, 0.55, p));
+        const nightGarden = smoothstep(0.12, 0.26, p) * (1 - smoothstep(0.38, 0.50, p));
         courtyard.lanternLight.intensity = nightGarden * 18;
         courtyard.bollardMats.forEach((m) => {
-          m.emissiveIntensity = 0.12 + nightGarden * 2.2;
+          m.emissiveIntensity = 0.12 + nightGarden * 2.4;
         });
 
-        // README.md Studio Room warm, evenly lit cozy lighting + rising coffee mug steam + sleeping cat breathing & slow tail swing!
-        const inStudio = smoothstep(0.28, 0.40, p) * (1 - smoothstep(0.73, 0.80, p));
-        studio.roomLights[0].intensity = inStudio * 3.8;  // Soft dull warm left desk lamp
-        studio.roomLights[1].intensity = inStudio * 8.5;  // Even front fill so books, clock, bed & plaque are bright & crisp
-        studio.roomLights[2].intensity = inStudio * 12.0; // Warm overhead studio ambient
+        // README.md Studio Room warm, evenly lit cozy lighting + volumetric lamp beam + mug steam + sleeping cat!
+        const inStudio = smoothstep(0.26, 0.36, p) * (1 - smoothstep(0.67, 0.73, p));
+        studio.roomLights[0].intensity = inStudio * 3.8;
+        studio.roomLights[1].intensity = inStudio * 8.5;
+        studio.roomLights[2].intensity = inStudio * 12.0;
+        lampVol.uniforms.uOpacity.value = inStudio * 0.22;
 
         // Animated rising coffee mug steam/fog wisps
         studio.steamSprites.forEach((sp, idx) => {
@@ -727,69 +741,63 @@ export function ArchitecturalJourney({
 
         // Live left-to-right project carousel on the 3D monitor!
         const sf =
-          Math.max(0, Math.min(1, (p - 0.45) / 0.29)) * Math.max(0, slidesRef.current.length - 1);
+          Math.max(0, Math.min(1, (p - 0.43) / 0.24)) * Math.max(0, slidesRef.current.length - 1);
         carousel.render(sf, monitorHoveredRef.current);
 
-        // Milky Way galactic band, 3,400 spectral stars & Real 2K NASA Blue Marble Earth + Moon
-        // After 1.4–4.2s in space (surpassing Earth's gravity!), Earth recedes COMPLETELY out of sight
-        // while Starship cruises infinitely through deep pitch-black outer space & the Milky Way!
-        const milkyWayJourney = smoothstep(1.4, 4.2, spaceFlightTime);
-        const starVis = smoothstep(0.22, 0.34, p);
-        starfield.starUniforms.uOpacity.value = starVis * (p > 0.86 ? 1.0 : 0.72);
+        // Pure deep-black outer space starfield (4,600 crisp stars, ZERO purple smoke!)
+        const starVis = smoothstep(0.22, 0.32, p);
+        starfield.starUniforms.uOpacity.value = starVis * (p > 0.82 ? 1.0 : 0.72);
         starfield.starUniforms.uTime.value = elapsed;
-        starfield.mwUniforms.uOpacity.value = smoothstep(0.86, 0.95, p) * (0.72 + milkyWayJourney * 0.58);
 
-        // Keep Earth & curvature 100% HIDDEN at ground level & low altitude!
-        // Reveal curved 2K NASA Earth briefly as Starship exits atmosphere (0-1.4s), then recede Earth
-        // COMPLETELY out of frame (opacity -> 0.0) so Starship runs through infinite deep outer space!
-        const earthVis = smoothstep(0.925, 0.96, p) * (1 - milkyWayJourney);
-        earth.earthGroup.visible = earthVis > 0.005;
-        earth.earthGroup.position.set(
-          0,
-          lerp(-24, -310, milkyWayJourney),
-          lerp(-158, -380, milkyWayJourney),
-        );
-        earth.earthMat.opacity = earthVis;
-        earth.cloudMat.opacity = earthVis * 0.88;
-        earth.moonMat.opacity = smoothstep(0.94, 0.98, p) * (1 - milkyWayJourney);
-        earth.atmoUniforms.uOpacity.value = earthVis;
-        spaceSun.intensity = smoothstep(0.925, 0.97, p) * 2.8;
+        // Chapter 08 (Orbit): show curved 2K NASA Earth briefly while exiting atmosphere (p = 0.84..0.91).
+        // Chapter 09 (Outer Space, p >= 0.925): Earth is 100% GONE (visible = false) — ONLY pure black space & stars!
+        const earthWindow = smoothstep(0.84, 0.875, p) * (1 - smoothstep(0.90, 0.93, p));
+        earth.earthGroup.visible = earthWindow > 0.005;
+        earth.earthGroup.position.set(0, lerp(-28, -260, smoothstep(0.89, 0.93, p)), -158);
+        earth.earthMat.opacity = earthWindow;
+        earth.cloudMat.opacity = earthWindow * 0.88;
+        earth.moonMat.opacity = earthWindow * 0.9;
+        earth.atmoUniforms.uOpacity.value = earthWindow;
+        spaceSun.intensity = smoothstep(0.84, 0.88, p) * 2.6;
 
-        // Atmospheric clouds
-        const highCloudOp = smoothstep(0.84, 0.89, p) * (1 - smoothstep(0.92, 0.96, p));
-        const lowCloudOp = (1 - smoothstep(0.24, 0.36, p)) * 0.72;
+        // Starbase volumetric pad searchlights (visible on Chapter 06-07 launchpad)
+        padBeamVol.uniforms.uOpacity.value =
+          smoothstep(0.68, 0.73, p) * (1 - smoothstep(0.79, 0.84, p)) * 0.24;
+
+        // Atmospheric clouds (only during courtyard & liftoff, ZERO in orbit/outer space!)
+        const highCloudOp = smoothstep(0.77, 0.81, p) * (1 - smoothstep(0.84, 0.87, p));
+        const lowCloudOp = (1 - smoothstep(0.24, 0.34, p)) * 0.72;
         cloudSprites.forEach((c) => {
           (c.mesh.material as import("three").MeshBasicMaterial).opacity = c.high
-            ? highCloudOp * 0.82
+            ? highCloudOp * 0.78
             : lowCloudOp;
         });
 
-        // SpaceX Starship + Super Heavy ground liftoff (y = 0 -> 86+) & continuous outer-space flight!
-        const ignition = smoothstep(0.82, 0.85, p);
-        const launchT = smoothstep(0.84, 1.0, p);
-        const spaceCruise = smoothstep(0.935, 1.0, p);
-        const rocketAltitude = Math.pow(launchT, 1.55) * 84.0;
+        // SpaceX Starship + Super Heavy ground liftoff (06->07->08->09) & infinite pure outer-space flight!
+        const ignition = smoothstep(0.73, 0.76, p);
+        const launchT = smoothstep(0.75, 0.95, p);
+        const spaceCruise = smoothstep(0.88, 0.95, p);
+        const rocketAltitude = Math.pow(launchT, 1.45) * 86.0;
         const rumble = ignition * (1 - launchT) * 0.08 + spaceCruise * 0.025;
 
-        // Immersive chase-cam flight framed cleanly in the LOWER HALF (like riding behind Manoj's plane!)
-        // Entire Starship + blazing fiery orange-gold Raptor exhaust plume visible below the buttons!
+        // Lower-half chase-cam flight cleanly below "Let's take off" & buttons, cruising infinitely in Chapter 09!
         const cursorDriftX = spaceCruise * pointer.x * 3.4;
         const cursorDriftY = spaceCruise * (-pointer.y * 1.45 + Math.sin(elapsed * 1.7) * 0.35);
-        const forwardGlideZ = spaceCruise * 2.0;
+        const forwardGlideZ = spaceCruise * -2.0;
 
         launch.rocketGroup.position.set(
           Math.sin(elapsed * 42) * rumble + cursorDriftX,
-          1.35 + rocketAltitude + cursorDriftY - spaceCruise * 2.5,
+          1.35 + rocketAltitude + cursorDriftY + spaceCruise * 0.6,
           Math.cos(elapsed * 37) * rumble + forwardGlideZ,
         );
-        // Pitch forward (-68 deg) directly into the Milky Way horizon + real-time cursor roll/bank
         launch.rocketGroup.rotation.x = -spaceCruise * 1.18 + spaceCruise * pointer.y * 0.18;
         launch.rocketGroup.rotation.z = -(launchT * (1 - spaceCruise) * 0.22) - spaceCruise * pointer.x * 0.38;
         launch.rocketGroup.rotation.y = spaceCruise * pointer.x * 0.22;
 
-        // Real GLSL turbulent Methalox 33-Raptor exhaust plume!
+        // Rich fiery orange-gold Raptor exhaust plume + volumetric engine glow cone!
         raptorPlume.uniforms.uTime.value = elapsed;
         raptorPlume.uniforms.uOpacity.value = ignition;
+        engineVol.uniforms.uOpacity.value = ignition * 0.26;
         launch.plumeMesh.scale.set(
           0.95 + Math.sin(elapsed * 24) * 0.05,
           0.65 + ignition * 0.55 + Math.sin(elapsed * 31) * 0.08,
@@ -798,10 +806,10 @@ export function ArchitecturalJourney({
         launch.raptorGlowMat.color.setHex(ignition > 0.1 ? 0xff8c24 : 0x22262c);
         launch.engineLight.intensity = ignition * 115;
 
-        // Billowing white/amber water-deluge launch clouds bursting symmetrically sideways at Mechazilla!
+        // Fire-lit warm orange launch exhaust smoke clouds bursting sideways on pad!
         launch.smokeSprites.forEach((sp, idx) => {
           const sm = sp.mesh.material as import("three").MeshBasicMaterial;
-          const delugeVis = ignition * (1 - smoothstep(0.89, 0.95, p));
+          const delugeVis = ignition * (1 - smoothstep(0.81, 0.86, p));
           const cycle = (elapsed * 0.45 + idx * 0.18) % 1;
           sm.opacity = delugeVis * (1 - cycle) * 0.72;
           const radial = 2.5 + cycle * 18.0;
@@ -852,6 +860,13 @@ export function ArchitecturalJourney({
             ? 0
             : Math.min(0.42, Math.max(0, scrollVelocity * 0.85));
         }
+        if (bloomPass) {
+          // Keep Floor 08 matte surfaces (plaque, clock, mug) razor-sharp (threshold 1.08),
+          // while letting launchpad, fiery orange exhaust & outer-space stars bloom richly!
+          const spaceBloom = smoothstep(0.70, 0.84, smoothedP);
+          bloomPass.threshold = lerp(1.08, 0.86, spaceBloom);
+          bloomPass.strength = lerp(0.24, 0.40, spaceBloom);
+        }
         if (colorGradePass) {
           colorGradePass.uniforms["uWarmth"].value =
             smoothedP < 0.26 ? 0.16 : smoothedP > 0.86 ? 0.04 : 0.08;
@@ -885,16 +900,12 @@ export function ArchitecturalJourney({
           });
           earth.earthGroup.rotation.y = elapsed * 0.012;
           earth.cloudMesh.rotation.y = elapsed * 0.018;
-          // Continuous outer-space Milky Way fly-through (nebulae + star streaks streaming past Starship!)
-          const milkyWayRamp = smoothstep(2.0, 5.0, spaceFlightTime);
-          const streakOp = smoothstep(0.90, 0.96, clamped) * (0.65 + milkyWayRamp * 0.35);
-          const nebulaIntensity = smoothstep(0.91, 0.97, clamped) * (0.28 + milkyWayRamp * 0.95);
-          spaceStreaks.update(dt * (1 + milkyWayRamp * 0.45), streakOp, pointer.x, pointer.y);
-          milkyWayField.update(dt, nebulaIntensity, pointer.x, pointer.y);
-          starfield.group.rotation.z = elapsed * 0.008;
+          // Continuous pure deep-space star streaks streaming past Starship in Chapter 08-09!
+          const streakOp = smoothstep(0.86, 0.93, clamped) * 0.92;
+          spaceStreaks.update(dt * 1.25, streakOp, pointer.x, pointer.y);
+          starfield.group.rotation.z = elapsed * 0.006;
         } else {
           spaceStreaks.update(0, 0, 0, 0);
-          milkyWayField.update(0, 0, 0, 0);
         }
 
         applyWorldState(clamped, elapsed, spaceFlightTime);
@@ -938,11 +949,11 @@ export function ArchitecturalJourney({
     };
   }, [slides]);
 
-  const opHero = chapterOpacity(progress, -0.1, 0, 0.07, 0.13);
-  const opDusk = chapterOpacity(progress, 0.13, 0.16, 0.22, 0.26);
-  const opStudio = chapterOpacity(progress, 0.34, 0.37, 0.41, 0.44);
-  const opLaunchpad = chapterOpacity(progress, 0.77, 0.80, 0.84, 0.88);
-  const opFinale = chapterOpacity(progress, 0.90, 0.94, 1.01, 1.1);
+  const opHero = chapterOpacity(progress, -0.1, 0, 0.06, 0.12);
+  const opDusk = chapterOpacity(progress, 0.12, 0.15, 0.21, 0.25);
+  const opStudio = chapterOpacity(progress, 0.32, 0.35, 0.39, 0.42);
+  const opLaunchpad = chapterOpacity(progress, 0.69, 0.72, 0.77, 0.81);
+  const opFinale = chapterOpacity(progress, 0.91, 0.94, 1.01, 1.1);
 
   const activeChapterIdx = CHAPTER_MARKERS.reduce(
     (acc, m, idx) => (progress >= m.t - 0.03 ? idx : acc),
