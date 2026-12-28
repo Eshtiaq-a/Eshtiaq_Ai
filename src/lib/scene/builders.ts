@@ -373,29 +373,39 @@ export function buildModernTower(THREE: THREE, assets: SceneAssets): ThreeNS.Gro
 }
 
 /**
- * Builds Eshtiaq's detailed AI Engineering Studio Room on the upper floor (y = 8.4):
- * - Concrete floor & ceiling, acoustic walnut wood-slat back wall
- * - Panoramic front window mullions
- * - Walnut architectural desk, ergonomic chair, desk lamp, backlit mechanical keyboard, mug
- * - Sleek 3D ultrawide studio monitor (returns `screenMat` for live project swapping!)
+ * Builds Eshtiaq's signature GitHub README.md workspace room on Floor 08 (y = 8.4):
+ * - Deep navy vertically striped wallpaper & dark walnut plank floor
+ * - Cream framed "ESHTIAQ AHMAD" wall plaque centered above the monitor
+ * - Left: warm brass lamp, open silver laptop with code, potted monstera plant
+ * - Center: walnut desk, large 3D studio monitor (returns `screenMesh` for clicking!),
+ *   backlit mechanical keyboard, mouse, coffee mug, headphone stand, ergonomic chair
+ * - Right: round analog wall clock, yellow/mint sticky notes, two floating shelves
+ *   with colorful books & Rubik's cube, and cozy wooden bed with sleeping orange cat!
  */
 export function buildStudioRoomWithMonitor(
   THREE: THREE,
   assets: SceneAssets,
   initialScreenTex: ThreeNS.Texture,
+  roomTex: {
+    wallpaper: ThreeNS.Texture;
+    namePlaque: ThreeNS.Texture;
+    wallClock: ThreeNS.Texture;
+    laptopScreen: ThreeNS.Texture;
+  },
 ): {
   group: ThreeNS.Group;
   screenMat: ThreeNS.MeshBasicMaterial;
+  screenMesh: ThreeNS.Mesh;
   roomLights: ThreeNS.PointLight[];
 } {
   const group = new THREE.Group();
   const floorY = 8.48;
   group.position.set(0, floorY, -6.2);
 
-  // Polished dark concrete floor & acoustic ceiling
+  // Dark walnut plank floor & deep navy ceiling
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(11.8, 11.0),
-    new THREE.MeshStandardMaterial({ color: 0x262826, roughness: 0.38, metalness: 0.18 }),
+    assets.woodMat,
   );
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
@@ -403,24 +413,134 @@ export function buildStudioRoomWithMonitor(
 
   const ceiling = new THREE.Mesh(
     new THREE.PlaneGeometry(11.8, 11.0),
-    new THREE.MeshStandardMaterial({ color: 0x1c1e1d, roughness: 0.9 }),
+    new THREE.MeshStandardMaterial({ color: 0x111726, roughness: 0.92 }),
   );
   ceiling.rotation.x = Math.PI / 2;
   ceiling.position.y = 4.42;
   group.add(ceiling);
 
-  // Back wall + left/right interior walls
-  const backWall = new THREE.Mesh(new THREE.BoxGeometry(11.8, 4.45, 0.28), assets.concreteMat);
+  // Deep navy vertically striped README.md wallpaper on back & side walls
+  const wallpaperMat = new THREE.MeshStandardMaterial({
+    map: roomTex.wallpaper,
+    roughness: 0.88,
+    metalness: 0.04,
+  });
+  const backWall = new THREE.Mesh(new THREE.BoxGeometry(11.8, 4.45, 0.28), wallpaperMat);
   backWall.position.set(0, 2.22, -5.4);
   backWall.receiveShadow = true;
   group.add(backWall);
 
-  // Acoustic walnut wood slat panel behind the desk
-  for (let i = -14; i <= 14; i++) {
-    const slat = new THREE.Mesh(new THREE.BoxGeometry(0.12, 4.2, 0.08), assets.woodMat);
-    slat.position.set(i * 0.24, 2.2, -5.2);
-    slat.castShadow = true;
-    group.add(slat);
+  // Wooden baseboard trim along the back wall
+  const baseboard = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.16, 0.08), assets.woodMat);
+  baseboard.position.set(0, 0.08, -5.22);
+  group.add(baseboard);
+
+  // Cream framed "ESHTIAQ AHMAD" wall plaque centered above the monitor
+  const plaque = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.45, 0.64),
+    new THREE.MeshStandardMaterial({ map: roomTex.namePlaque, roughness: 0.5 }),
+  );
+  plaque.position.set(0, 3.62, -5.22);
+  group.add(plaque);
+
+  // Round analog wall clock + yellow & mint sticky notes on upper-right wall
+  const clockMesh = new THREE.Mesh(
+    new THREE.CircleGeometry(0.42, 32),
+    new THREE.MeshStandardMaterial({ map: roomTex.wallClock, roughness: 0.4 }),
+  );
+  clockMesh.position.set(3.95, 3.52, -5.22);
+  group.add(clockMesh);
+
+  const noteYellow = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.24, 0.26),
+    new THREE.MeshStandardMaterial({ color: 0xf6d55c, roughness: 0.8 }),
+  );
+  noteYellow.position.set(2.85, 3.55, -5.22);
+  const noteMint = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.22, 0.24),
+    new THREE.MeshStandardMaterial({ color: 0x9ae6b4, roughness: 0.8 }),
+  );
+  noteMint.position.set(3.15, 3.45, -5.22);
+  group.add(noteYellow, noteMint);
+
+  // Two floating walnut shelves on right wall with colorful books & Rubik's cube
+  [2.52, 1.72].forEach((sy, sIdx) => {
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.09, 0.36), assets.woodMat);
+    shelf.position.set(3.85, sy, -5.06);
+    shelf.castShadow = true;
+    group.add(shelf);
+
+    if (sIdx === 0) {
+      const bookColors = [0x3b82f6, 0xef4444, 0x60a5fa, 0xfbbf24, 0xf3efe4, 0x10b981];
+      bookColors.forEach((col, bi) => {
+        const bh = 0.42 + (bi % 3) * 0.07;
+        const book = new THREE.Mesh(
+          new THREE.BoxGeometry(0.18, bh, 0.24),
+          new THREE.MeshStandardMaterial({ color: col, roughness: 0.65 }),
+        );
+        book.position.set(2.96 + bi * 0.21, sy + 0.045 + bh / 2, -5.04);
+        group.add(book);
+      });
+      // Mini Rubik's cube on right stack
+      const rubik = new THREE.Mesh(
+        new THREE.BoxGeometry(0.16, 0.16, 0.16),
+        new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.35 }),
+      );
+      rubik.position.set(4.55, sy + 0.14, -5.02);
+      group.add(rubik);
+    } else {
+      // Mini potted cactus + yellow notebook on lower shelf
+      const pot = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.09, 0.16, 10),
+        new THREE.MeshStandardMaterial({ color: 0xc2704a, roughness: 0.8 }),
+      );
+      pot.position.set(3.05, sy + 0.12, -5.02);
+      const cactus = new THREE.Mesh(
+        new THREE.BoxGeometry(0.14, 0.22, 0.14),
+        new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.8 }),
+      );
+      cactus.position.set(3.05, sy + 0.28, -5.02);
+      group.add(pot, cactus);
+    }
+  });
+
+  // Cozy wooden bed with sleeping orange tabby cat in right corner (signature README.md detail!)
+  const bedGroup = new THREE.Group();
+  bedGroup.position.set(3.95, 0, -4.15);
+  const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.56, 1.3), assets.woodMat);
+  bedFrame.position.y = 0.28;
+  const mattress = new THREE.Mesh(
+    new THREE.BoxGeometry(2.15, 0.22, 1.18),
+    new THREE.MeshStandardMaterial({ color: 0x29466e, roughness: 0.9 }),
+  );
+  mattress.position.y = 0.66;
+  const pillow = new THREE.Mesh(
+    new THREE.BoxGeometry(0.52, 0.14, 0.85),
+    new THREE.MeshStandardMaterial({ color: 0xf4ebd7, roughness: 0.85 }),
+  );
+  pillow.position.set(-0.7, 0.82, 0);
+  // Sleeping orange tabby cat curled on the bed
+  const catMat = new THREE.MeshStandardMaterial({ color: 0xe69545, roughness: 0.82 });
+  const catBody = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.22, 0.34), catMat);
+  catBody.position.set(0.32, 0.86, 0.05);
+  const catHead = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 0.24), catMat);
+  catHead.position.set(0.66, 0.92, 0.05);
+  bedGroup.add(bedFrame, mattress, pillow, catBody, catHead);
+  group.add(bedGroup);
+
+  // Potted monstera plant in cream planter on left side of desk
+  const planter = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.36, 0.28, 0.56, 14),
+    new THREE.MeshStandardMaterial({ color: 0xf4ebd7, roughness: 0.45 }),
+  );
+  planter.position.set(-3.75, 0.28, -4.1);
+  group.add(planter);
+  for (let i = 0; i < 6; i++) {
+    const leaf = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.85), assets.oliveLeafMat);
+    const a = (i / 6) * Math.PI * 2;
+    leaf.position.set(-3.75 + Math.cos(a) * 0.26, 0.92 + (i % 2) * 0.22, -4.1 + Math.sin(a) * 0.26);
+    leaf.rotation.set(-0.35, a, 0.2);
+    group.add(leaf);
   }
 
   // Front panoramic window mullions (camera passes cleanly through center bay)
@@ -430,200 +550,286 @@ export function buildStudioRoomWithMonitor(
     group.add(mullion);
   });
 
-  // Architectural walnut studio desk (centered at z = -3.4)
+  // ── Architectural Walnut Desk (centered at z = -3.65) ──────────────
   const deskGroup = new THREE.Group();
-  deskGroup.position.set(0, 0, -3.35);
+  deskGroup.position.set(-0.2, 0, -3.65);
 
-  const tabletop = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.12, 1.5), assets.woodMat);
+  const tabletop = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.14, 1.48), assets.woodMat);
   tabletop.position.y = 1.05;
   tabletop.castShadow = true;
   tabletop.receiveShadow = true;
   deskGroup.add(tabletop);
 
-  [-1.88, 1.88].forEach((lx) => {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.04, 1.25), assets.darkSteelMat);
+  [-2.36, 2.36].forEach((lx) => {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.04, 1.25), assets.woodMat);
     leg.position.set(lx, 0.52, 0);
     leg.castShadow = true;
     deskGroup.add(leg);
   });
 
-  // ── Sleek Ultrawide Studio Monitor ─────────────────────────────────
-  const standBase = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.04, 0.4), assets.darkSteelMat);
-  standBase.position.set(0, 1.13, -0.26);
-  const standNeck = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.55, 0.08), assets.darkSteelMat);
-  standNeck.position.set(0, 1.4, -0.34);
+  // Large Ultrawide Studio Monitor (center of desk, interactive & clickable!)
+  const standBase = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.045, 0.42), assets.darkSteelMat);
+  standBase.position.set(0.2, 1.14, -0.24);
+  const standNeck = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.56, 0.09), assets.darkSteelMat);
+  standNeck.position.set(0.2, 1.42, -0.32);
   deskGroup.add(standBase, standNeck);
 
-  const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.68, 1.54, 0.07), assets.darkSteelMat);
-  chassis.position.set(0, 1.98, -0.24);
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(3.04, 1.74, 0.08), assets.darkSteelMat);
+  chassis.position.set(0.2, 2.08, -0.22);
   chassis.castShadow = true;
   deskGroup.add(chassis);
 
   const screenMat = new THREE.MeshBasicMaterial({ map: initialScreenTex });
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.56, 1.44), screenMat);
-  screen.position.set(0, 1.98, -0.201);
-  deskGroup.add(screen);
+  const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.88, 1.62), screenMat);
+  screenMesh.position.set(0.2, 2.08, -0.175);
+  screenMesh.name = "studio-monitor-screen";
+  deskGroup.add(screenMesh);
 
-  // Subtle green/amber bias-light LED strip behind monitor
-  const biasStrip = new THREE.Mesh(
-    new THREE.BoxGeometry(2.3, 0.04, 0.04),
-    new THREE.MeshBasicMaterial({ color: 0x0ae448 }),
+  // Open silver laptop to the left of the monitor (from README.md!)
+  const laptopBase = new THREE.Mesh(
+    new THREE.BoxGeometry(0.92, 0.035, 0.62),
+    new THREE.MeshStandardMaterial({ color: 0x9aa4b2, roughness: 0.35, metalness: 0.72 }),
   );
-  biasStrip.position.set(0, 1.98, -0.3);
-  deskGroup.add(biasStrip);
+  laptopBase.position.set(-1.62, 1.14, -0.05);
+  const laptopLid = new THREE.Mesh(
+    new THREE.BoxGeometry(0.92, 0.62, 0.03),
+    new THREE.MeshStandardMaterial({ color: 0x8a94a2, roughness: 0.35, metalness: 0.72 }),
+  );
+  laptopLid.position.set(-1.62, 1.44, -0.36);
+  laptopLid.rotation.x = -0.18;
+  const laptopDisp = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.84, 0.54),
+    new THREE.MeshBasicMaterial({ map: roomTex.laptopScreen }),
+  );
+  laptopDisp.position.set(-1.62, 1.44, -0.34);
+  laptopDisp.rotation.x = -0.18;
+  deskGroup.add(laptopBase, laptopLid, laptopDisp);
 
-  // Mechanical keyboard + mouse + notebook + ceramic coffee mug
-  const kb = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.04, 0.32), assets.darkSteelMat);
-  kb.position.set(-0.08, 1.13, 0.24);
+  // Warm brass desk lamp on far left of desk
+  const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.04, 12), assets.darkSteelMat);
+  lampBase.position.set(-2.25, 1.14, -0.14);
+  const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.96, 8), assets.darkSteelMat);
+  lampStem.position.set(-2.25, 1.62, -0.14);
+  const lampShade = new THREE.Mesh(
+    new THREE.BoxGeometry(0.38, 0.18, 0.24),
+    new THREE.MeshStandardMaterial({
+      color: 0xf6c959,
+      emissive: 0xffc864,
+      emissiveIntensity: 0.9,
+      roughness: 0.4,
+    }),
+  );
+  lampShade.position.set(-2.25, 2.12, -0.14);
+  deskGroup.add(lampBase, lampStem, lampShade);
+
+  // Mechanical keyboard, mouse, coffee mug, headphone stand
+  const kb = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.04, 0.34), assets.darkSteelMat);
+  kb.position.set(0.12, 1.14, 0.26);
   const kbGlow = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.84, 0.24),
-    new THREE.MeshBasicMaterial({ color: 0x1c3a27 }),
+    new THREE.PlaneGeometry(0.9, 0.26),
+    new THREE.MeshBasicMaterial({ color: 0x2b507a }),
   );
   kbGlow.rotation.x = -Math.PI / 2;
-  kbGlow.position.set(-0.08, 1.152, 0.24);
+  kbGlow.position.set(0.12, 1.162, 0.26);
   const mouse = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.045, 0.22), assets.darkSteelMat);
-  mouse.position.set(0.62, 1.13, 0.25);
+  mouse.position.set(0.84, 1.14, 0.27);
   const mug = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.085, 0.075, 0.19, 14),
-    new THREE.MeshStandardMaterial({ color: 0xeae4d6, roughness: 0.35 }),
+    new THREE.CylinderGeometry(0.09, 0.08, 0.21, 14),
+    new THREE.MeshStandardMaterial({ color: 0xf4ebd7, roughness: 0.35 }),
   );
-  mug.position.set(1.38, 1.2, 0.14);
-  deskGroup.add(kb, kbGlow, mouse, mug);
-
-  // Warm architectural desk lamp on left side
-  const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.04, 12), assets.darkSteelMat);
-  lampBase.position.set(-1.55, 1.13, -0.14);
-  const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.85, 8), assets.darkSteelMat);
-  lampStem.position.set(-1.55, 1.56, -0.14);
-  const lampShade = new THREE.Mesh(
-    new THREE.ConeGeometry(0.22, 0.24, 14),
-    new THREE.MeshStandardMaterial({ color: 0x222629, roughness: 0.4, metalness: 0.6 }),
-  );
-  lampShade.position.set(-1.38, 1.98, -0.05);
-  lampShade.rotation.z = -0.35;
-  deskGroup.add(lampBase, lampStem, lampShade);
+  mug.position.set(1.94, 1.22, 0.16);
+  const hpStand = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.08, 0.48, 8), assets.darkSteelMat);
+  hpStand.position.set(2.28, 1.36, 0.04);
+  deskGroup.add(kb, kbGlow, mouse, mug, hpStand);
 
   group.add(deskGroup);
 
-  // Subtle ceiling cove lights + warm desk lamp pool light
-  const deskLampLight = new THREE.PointLight(0xffc985, 0, 14, 1.6);
-  deskLampLight.position.set(-1.3, 1.85, -3.2);
-  const monitorGlowLight = new THREE.PointLight(0x88d8c0, 0, 10, 1.8);
-  monitorGlowLight.position.set(0, 2.0, -2.7);
-  const ceilingFill = new THREE.PointLight(0xffe7c7, 0, 20, 1.4);
-  ceilingFill.position.set(0, 4.1, -1.6);
+  // Warm cozy studio lighting (brass lamp + monitor ambient glow + ceiling cove)
+  const deskLampLight = new THREE.PointLight(0xffcb7a, 0, 14, 1.6);
+  deskLampLight.position.set(-2.3, 2.0, -3.5);
+  const monitorGlowLight = new THREE.PointLight(0x7cc8ff, 0, 11, 1.8);
+  monitorGlowLight.position.set(0.0, 2.1, -2.9);
+  const ceilingFill = new THREE.PointLight(0xffe7c7, 0, 22, 1.4);
+  ceilingFill.position.set(0, 4.1, -1.8);
   group.add(deskLampLight, monitorGlowLight, ceilingFill);
 
-  return { group, screenMat, roomLights: [deskLampLight, monitorGlowLight, ceilingFill] };
+  return { group, screenMat, screenMesh, roomLights: [deskLampLight, monitorGlowLight, ceilingFill] };
 }
 
 /**
- * Builds a detailed multi-stage orbital rocket on the tower rooftop launchpad (y = 22.8)
- * with metallic hull rings, black carbon interstage, 4 titanium grid fins, 4 landing legs,
- * engine bells, glowing ignition flame cone, and billowing exhaust smoke cloud particles!
+ * Builds a top-tier SpaceX Falcon 9 / Starship-grade orbital launch vehicle on
+ * the rooftop launchpad (y = 22.8):
+ * - Panelized metallic fuselage with rivet seams, soot weathering & ESHTIAQ stencil
+ * - Carbon-fiber interstage + 4 detailed waffle titanium grid fins
+ * - 4 aerodynamic carbon landing legs with hydraulic struts
+ * - 9-engine Octaweb Merlin cluster with glowing inner bells
+ * - Bulbous payload fairing with separation seam
+ * - Multi-layered Mach-diamond plasma exhaust plume + billowing smoke clouds!
  */
 export function buildLaunchRocket(
   THREE: THREE,
   assets: SceneAssets,
   cloudTex: ThreeNS.Texture,
+  fuselageTex: ThreeNS.Texture,
 ): {
   padGroup: ThreeNS.Group;
   rocketGroup: ThreeNS.Group;
-  flameMesh: ThreeNS.Mesh;
+  flameCore: ThreeNS.Mesh;
+  flameOuter: ThreeNS.Mesh;
   engineLight: ThreeNS.PointLight;
   smokeSprites: Array<{ mesh: ThreeNS.Mesh; seed: number }>;
 } {
   const padGroup = new THREE.Group();
   padGroup.position.set(0, 22.78, -6.2);
 
-  // Rooftop launch deck ring & steel umbilical tower
+  // Heavy steel launch mount ring + flame trench base
   const deckRing = new THREE.Mesh(
-    new THREE.CylinderGeometry(4.6, 5.0, 0.35, 24),
+    new THREE.CylinderGeometry(5.2, 5.8, 0.45, 32),
     assets.darkSteelMat,
   );
-  deckRing.position.y = 0.18;
+  deckRing.position.y = 0.22;
   padGroup.add(deckRing);
 
-  const umbilical = new THREE.Mesh(new THREE.BoxGeometry(0.65, 11.2, 0.65), assets.darkSteelMat);
-  umbilical.position.set(-3.2, 5.6, -1.2);
-  padGroup.add(umbilical);
-  const arm = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.25, 0.25), assets.darkSteelMat);
-  arm.position.set(-1.9, 9.2, -0.6);
-  padGroup.add(arm);
+  // Strongback lattice truss launch tower
+  const trussGroup = new THREE.Group();
+  trussGroup.position.set(-3.4, 0, -1.0);
+  [
+    [-0.45, -0.45],
+    [0.45, -0.45],
+    [-0.45, 0.45],
+    [0.45, 0.45],
+  ].forEach(([cx, cz]) => {
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.14, 13.5, 0.14), assets.darkSteelMat);
+    beam.position.set(cx, 6.75, cz);
+    trussGroup.add(beam);
+  });
+  for (let y = 1.2; y <= 13.0; y += 1.8) {
+    const brace = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.1, 1.05), assets.darkSteelMat);
+    brace.position.y = y;
+    trussGroup.add(brace);
+  }
+  const umbilicalArm = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.24, 0.24), assets.darkSteelMat);
+  umbilicalArm.position.set(1.5, 10.6, 0.4);
+  trussGroup.add(umbilicalArm);
+  padGroup.add(trussGroup);
 
-  // Rocket vehicle group (lifts off smoothly upward along +Y!)
+  // ── SpaceX Falcon 9 Vehicle Group ──────────────────────────────────
   const rocketGroup = new THREE.Group();
-  rocketGroup.position.set(0, 0.55, 0);
+  rocketGroup.position.set(0, 0.65, 0);
 
-  const whiteHullMat = new THREE.MeshStandardMaterial({
-    color: 0xf4f2ec,
+  const hullMat = new THREE.MeshStandardMaterial({
+    map: fuselageTex,
     roughness: 0.28,
-    metalness: 0.32,
+    metalness: 0.36,
+  });
+  const fairingMat = new THREE.MeshStandardMaterial({
+    color: 0xf4f5f7,
+    roughness: 0.24,
+    metalness: 0.28,
   });
   const carbonMat = new THREE.MeshStandardMaterial({
-    color: 0x16191d,
-    roughness: 0.45,
-    metalness: 0.72,
+    color: 0x171a1f,
+    roughness: 0.42,
+    metalness: 0.78,
   });
-  const accentMat = new THREE.MeshStandardMaterial({
-    color: 0x0ae448,
-    emissive: 0x0ae448,
-    emissiveIntensity: 0.6,
-    roughness: 0.3,
+  const titaniumMat = new THREE.MeshStandardMaterial({
+    color: 0x454b54,
+    roughness: 0.34,
+    metalness: 0.88,
   });
 
-  // First stage fuselage
-  const stage1 = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.82, 6.2, 24), whiteHullMat);
-  stage1.position.y = 3.6;
+  // First stage core booster
+  const stage1 = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.86, 7.6, 36), hullMat);
+  stage1.position.y = 4.2;
   rocketGroup.add(stage1);
 
-  // Black carbon interstage band
-  const interstage = new THREE.Mesh(new THREE.CylinderGeometry(0.77, 0.77, 1.1, 24), carbonMat);
-  interstage.position.y = 7.2;
+  // External LOX/avionics cable raceway running along booster
+  const raceway = new THREE.Mesh(new THREE.BoxGeometry(0.14, 7.4, 0.14), carbonMat);
+  raceway.position.set(0.84, 4.2, 0.12);
+  rocketGroup.add(raceway);
+
+  // Black carbon-fiber interstage with recessed bevel rings
+  const interstage = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 1.35, 36), carbonMat);
+  interstage.position.y = 8.65;
   rocketGroup.add(interstage);
 
-  // Second stage + subtle emerald livery ring
-  const stage2 = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.76, 2.3, 24), whiteHullMat);
-  stage2.position.y = 8.9;
+  // Second stage LOX/RP-1 tank
+  const stage2 = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.84, 2.35, 36), fairingMat);
+  stage2.position.y = 10.5;
   rocketGroup.add(stage2);
 
-  const liveryRing = new THREE.Mesh(new THREE.CylinderGeometry(0.775, 0.775, 0.22, 24), accentMat);
-  liveryRing.position.y = 9.4;
-  rocketGroup.add(liveryRing);
+  // Bulbous aerodynamic payload fairing (wider than core, like real Falcon 9!)
+  const fairingShoulder = new THREE.Mesh(new THREE.CylinderGeometry(1.06, 0.84, 0.75, 36), fairingMat);
+  fairingShoulder.position.y = 12.02;
+  const fairingBody = new THREE.Mesh(new THREE.CylinderGeometry(1.06, 1.06, 1.85, 36), fairingMat);
+  fairingBody.position.y = 13.32;
+  const fairingNose = new THREE.Mesh(
+    new THREE.SphereGeometry(1.06, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.5),
+    fairingMat,
+  );
+  fairingNose.scale.set(1, 1.85, 1);
+  fairingNose.position.y = 14.24;
+  // Crisp separation seam ring
+  const seamRing = new THREE.Mesh(new THREE.CylinderGeometry(1.07, 1.07, 0.06, 36), carbonMat);
+  seamRing.position.y = 12.42;
+  rocketGroup.add(fairingShoulder, fairingBody, fairingNose, seamRing);
 
-  // Payload fairing & nosecone
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.78, 2.5, 24), whiteHullMat);
-  nose.position.y = 11.3;
-  rocketGroup.add(nose);
-
-  // 4 Titanium grid fins + 4 aerodynamic landing legs
+  // 4 Titanium Waffle Grid Fins + 4 Aerodynamic Carbon Landing Legs
   for (let i = 0; i < 4; i++) {
     const a = (i * Math.PI) / 2 + Math.PI / 4;
-    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.56, 0.08), carbonMat);
-    fin.position.set(Math.cos(a) * 0.94, 7.1, Math.sin(a) * 0.94);
-    fin.rotation.y = -a;
-    rocketGroup.add(fin);
 
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.1, 0.42), carbonMat);
-    leg.position.set(Math.cos(a) * 1.1, 1.0, Math.sin(a) * 1.1);
-    leg.rotation.y = -a;
-    leg.rotation.z = 0.28;
-    rocketGroup.add(leg);
+    // Grid fin frame + crossbars
+    const finGroup = new THREE.Group();
+    finGroup.position.set(Math.cos(a) * 1.05, 8.75, Math.sin(a) * 1.05);
+    finGroup.rotation.y = -a;
+    const finFrame = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.62, 0.08), titaniumMat);
+    const finPivot = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.24, 10), carbonMat);
+    finPivot.rotation.z = Math.PI / 2;
+    finPivot.position.x = -0.22;
+    finGroup.add(finFrame, finPivot);
+    rocketGroup.add(finGroup);
+
+    // Folded Falcon 9 carbon aerodynamic landing leg fairing + hydraulic strut
+    const legGroup = new THREE.Group();
+    legGroup.position.set(Math.cos(a) * 0.92, 1.75, Math.sin(a) * 0.92);
+    legGroup.rotation.y = -a;
+    const legBody = new THREE.Mesh(new THREE.ConeGeometry(0.34, 3.1, 4), carbonMat);
+    legBody.scale.set(0.55, 1, 1.25);
+    legBody.rotation.z = 0.08;
+    legGroup.add(legBody);
+    rocketGroup.add(legGroup);
   }
 
-  // 3 Engine bells at base
-  for (let i = 0; i < 3; i++) {
-    const a = (i * Math.PI * 2) / 3;
-    const bell = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.52, 14), carbonMat);
-    bell.position.set(Math.cos(a) * 0.34, 0.35, Math.sin(a) * 0.34);
-    rocketGroup.add(bell);
-  }
+  // Octaweb 9-Engine Merlin Cluster (1 center + 8 outer ring!)
+  const octawebSkirt = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.92, 0.65, 24), carbonMat);
+  octawebSkirt.position.y = 0.42;
+  rocketGroup.add(octawebSkirt);
 
-  // Glowing plasma exhaust flame cone
-  const flameMesh = new THREE.Mesh(
-    new THREE.ConeGeometry(0.88, 6.2, 20, 1, true),
+  const nozzleInnerMat = new THREE.MeshStandardMaterial({
+    color: 0x2a1a10,
+    emissive: 0xff7a22,
+    emissiveIntensity: 1.4,
+    roughness: 0.4,
+  });
+  const enginePositions: Array<[number, number]> = [[0, 0]];
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI * 2) / 8;
+    enginePositions.push([Math.cos(a) * 0.56, Math.sin(a) * 0.56]);
+  }
+  enginePositions.forEach(([ex, ez]) => {
+    const bell = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.52, 14, 1, true), titaniumMat);
+    bell.position.set(ex, 0.05, ez);
+    const inner = new THREE.Mesh(new THREE.CircleGeometry(0.14, 12), nozzleInnerMat);
+    inner.rotation.x = Math.PI / 2;
+    inner.position.set(ex, -0.18, ez);
+    rocketGroup.add(bell, inner);
+  });
+
+  // Multi-layered Mach-diamond Plasma Exhaust Plume (white-blue core + golden outer shock)
+  const flameCore = new THREE.Mesh(
+    new THREE.ConeGeometry(0.62, 5.4, 24, 1, true),
     new THREE.MeshBasicMaterial({
-      color: 0xffb347,
+      color: 0xfff4d6,
       transparent: true,
       opacity: 0,
       side: THREE.DoubleSide,
@@ -631,29 +837,121 @@ export function buildLaunchRocket(
       blending: THREE.AdditiveBlending,
     }),
   );
-  flameMesh.rotation.x = Math.PI;
-  flameMesh.position.y = -2.9;
-  rocketGroup.add(flameMesh);
+  flameCore.rotation.x = Math.PI;
+  flameCore.position.y = -2.75;
+  rocketGroup.add(flameCore);
 
-  const engineLight = new THREE.PointLight(0xff9b3d, 0, 48, 1.4);
-  engineLight.position.set(0, -1.5, 0);
+  const flameOuter = new THREE.Mesh(
+    new THREE.ConeGeometry(1.18, 9.2, 24, 1, true),
+    new THREE.MeshBasicMaterial({
+      color: 0xff8a2b,
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }),
+  );
+  flameOuter.rotation.x = Math.PI;
+  flameOuter.position.y = -4.55;
+  rocketGroup.add(flameOuter);
+
+  const engineLight = new THREE.PointLight(0xff9b3d, 0, 64, 1.35);
+  engineLight.position.set(0, -1.8, 0);
   rocketGroup.add(engineLight);
 
-  // Billowing launch exhaust smoke puffs
+  // Billowing exhaust smoke clouds
   const smokeSprites: Array<{ mesh: ThreeNS.Mesh; seed: number }> = [];
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 18; i++) {
     const sm = new THREE.MeshBasicMaterial({
       map: cloudTex,
       transparent: true,
       opacity: 0,
       depthWrite: false,
     });
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 3.2), sm);
-    mesh.position.set((Math.random() - 0.5) * 4, -1.2 - i * 0.9, (Math.random() - 0.5) * 4);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 3.6), sm);
+    mesh.position.set((Math.random() - 0.5) * 4.5, -1.4 - i * 0.95, (Math.random() - 0.5) * 4.5);
     rocketGroup.add(mesh);
     smokeSprites.push({ mesh, seed: i * 1.73 });
   }
 
   padGroup.add(rocketGroup);
-  return { padGroup, rocketGroup, flameMesh, engineLight, smokeSprites };
+  return { padGroup, rocketGroup, flameCore, flameOuter, engineLight, smokeSprites };
+}
+
+/**
+ * Builds a realistic orbital satellite Earth horizon sphere (inspired by the
+ * user's "Satellite Briefing" reference) with continental elevation bump map,
+ * rotating swirling cloud layer, and custom Fresnel Rayleigh blue atmosphere rim!
+ */
+export function buildRealisticEarth(
+  THREE: THREE,
+  earthTex: { map: ThreeNS.Texture; bumpMap: ThreeNS.Texture; cloudMap: ThreeNS.Texture },
+): {
+  earthGroup: ThreeNS.Group;
+  earthMat: ThreeNS.MeshStandardMaterial;
+  cloudMesh: ThreeNS.Mesh;
+  cloudMat: ThreeNS.MeshStandardMaterial;
+  atmoUniforms: { uOpacity: { value: number } };
+} {
+  const earthGroup = new THREE.Group();
+  earthGroup.position.set(0, -28, -118);
+
+  const earthMat = new THREE.MeshStandardMaterial({
+    map: earthTex.map,
+    bumpMap: earthTex.bumpMap,
+    bumpScale: 1.6,
+    roughness: 0.86,
+    metalness: 0.08,
+    transparent: true,
+    opacity: 0,
+  });
+  const earthSphere = new THREE.Mesh(new THREE.SphereGeometry(108, 64, 48), earthMat);
+  earthSphere.rotation.set(0.32, 1.1, 0.14);
+  earthGroup.add(earthSphere);
+
+  // Swirling satellite cloud deck slightly above surface
+  const cloudMat = new THREE.MeshStandardMaterial({
+    map: earthTex.cloudMap,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    roughness: 0.95,
+  });
+  const cloudMesh = new THREE.Mesh(new THREE.SphereGeometry(109.1, 56, 40), cloudMat);
+  earthGroup.add(cloudMesh);
+
+  // Fresnel Rayleigh blue atmospheric halo around the curved horizon limb!
+  const atmoUniforms = { uOpacity: { value: 0 } };
+  const atmoMat = new THREE.ShaderMaterial({
+    uniforms: atmoUniforms,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    side: THREE.BackSide,
+    depthWrite: false,
+    vertexShader: `
+      varying vec3 vNormal;
+      varying vec3 vViewDir;
+      void main() {
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vNormal = normalize(normalMatrix * normal);
+        vViewDir = normalize(-mvPos.xyz);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      uniform float uOpacity;
+      varying vec3 vNormal;
+      varying vec3 vViewDir;
+      void main() {
+        float rim = pow(clamp(0.72 - dot(vNormal, vViewDir), 0.0, 1.0), 3.2);
+        vec3 col = mix(vec3(0.24, 0.56, 0.96), vec3(0.75, 0.9, 1.0), rim);
+        gl_FragColor = vec4(col, rim * uOpacity * 1.45);
+      }
+    `,
+  });
+  const atmoSphere = new THREE.Mesh(new THREE.SphereGeometry(114.2, 56, 40), atmoMat);
+  earthGroup.add(atmoSphere);
+
+  return { earthGroup, earthMat, cloudMesh, cloudMat, atmoUniforms };
 }
