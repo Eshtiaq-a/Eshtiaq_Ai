@@ -3732,3 +3732,103 @@ main[id] {
     padding-left: 24px;
   }
 }
+
+/* Clickable 3D Monitor HUD & "Let's take off" Finale */
+.journey-canvas.is-clickable {
+  cursor: pointer;
+}
+
+.journey-monitor-hud {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 7;
+  width: min(760px, calc(100vw - 32px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 18px;
+  border-radius: 999px;
+  background: rgba(11, 19, 32, 0.86);
+  border: 1px solid rgba(244, 235, 215, 0.22);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+}
+
+.monitor-hud-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.monitor-hud-count {
+  font-size: 12px;
+  color: #0ae448;
+  white-space: nowrap;
+}
+
+.monitor-hud-info strong {
+  color: #fffce1;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.monitor-hud-hint {
+  font-size: 12px;
+  color: rgba(244, 235, 215, 0.68);
+  white-space: nowrap;
+}
+
+.monitor-hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.monitor-hud-actions .btn {
+  min-height: 36px;
+  padding: 0 16px;
+  font-size: 12.5px;
+}
+
+.journey-takeoff-title {
+  margin: 0;
+  font-size: clamp(3.2rem, 7.6vw, 6.6rem);
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  line-height: 0.96;
+  color: #fffce1;
+  text-shadow: 0 10px 38px rgba(0, 0, 0, 0.72);
+}
+
+.journey-takeoff-title em {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  color: #e67e45;
+}
+
+.journey-takeoff-sub {
+  margin: 8px 0 6px;
+  font-size: 14px;
+  letter-spacing: 0.03em;
+  color: rgba(255, 252, 225, 0.82);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
+}
+
+@media (max-width: 760px) {
+  .journey-monitor-hud {
+    flex-direction: column;
+    border-radius: 16px;
+    padding: 12px 14px;
+  }
+
+  .monitor-hud-hint {
+    display: none;
+  }
+}
