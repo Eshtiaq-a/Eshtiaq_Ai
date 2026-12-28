@@ -610,12 +610,12 @@ export function createSpaceTravelStreaks(THREE: THREE, count = 180) {
   ];
 
   for (let i = 0; i < count; i++) {
-    // Distribute in a wide cylinder around Starship's orbital flight path (y ≈ 94)
+    // Distribute in a wide cylinder around Starship's orbital flight path (y ≈ 94, z ≈ -44)
     const angle = Math.random() * Math.PI * 2;
     const radius = 5.5 + Math.random() * 34;
     const x = Math.cos(angle) * radius;
     const y = 94 + Math.sin(angle) * (radius * 0.65);
-    const z = -110 + Math.random() * 140;
+    const z = -155 + Math.random() * 145;
     const speed = 42 + Math.random() * 58;
     const len = 3.2 + Math.random() * 7.5;
     meta.push({ x, y, z, speed, len });
@@ -654,8 +654,8 @@ export function createSpaceTravelStreaks(THREE: THREE, count = 180) {
     for (let i = 0; i < count; i++) {
       const m = meta[i];
       m.z += m.speed * dt;
-      if (m.z > 32) {
-        m.z = -110 - Math.random() * 25;
+      if (m.z > -10) {
+        m.z = -155 - Math.random() * 25;
       }
       const b = i * 6;
       const sx = m.x - steerX * 2.2;
