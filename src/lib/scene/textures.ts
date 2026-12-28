@@ -726,3 +726,437 @@ export function makeMonitorScreenTexture(
   tex.anisotropy = 4;
   return tex;
 }
+
+/**
+ * High-resolution 1024x512 realistic satellite-imagery Earth (modeled after
+ * the user's "Satellite Briefing" reference: textured ochre/olive continents,
+ * snow-capped mountain ridges, dark bathymetric ocean & inland seas, plus a
+ * separate swirling cloud layer texture and elevation bump map).
+ */
+export function makeSatelliteEarthTextures(THREE: THREE, pool: TexturePool) {
+  const w = 1024;
+  const h = 512;
+  const albedoCvs = document.createElement("canvas");
+  const bumpCvs = document.createElement("canvas");
+  const cloudCvs = document.createElement("canvas");
+  albedoCvs.width = bumpCvs.width = cloudCvs.width = w;
+  albedoCvs.height = bumpCvs.height = cloudCvs.height = h;
+  const ctx = albedoCvs.getContext("2d")!;
+  const bctx = bumpCvs.getContext("2d")!;
+  const cctx = cloudCvs.getContext("2d")!;
+
+  const hash = (x: number, y: number) => {
+    const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+    return n - Math.floor(n);
+  };
+  const noise = (x: number, y: number) => {
+    const ix = Math.floor(x);
+    const iy = Math.floor(y);
+    const fx = x - ix;
+    const fy = y - iy;
+    const ux = fx * fx * (3 - 2 * fx);
+    const uy = fy * fy * (3 - 2 * fy);
+    const a = hash(ix, iy);
+    const b = hash(ix + 1, iy);
+    const c = hash(ix, iy + 1);
+    const d = hash(ix + 1, iy + 1);
+    return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+  };
+  const fbm = (x: number, y: number, octaves = 5) => {
+    let v = 0;
+    let amp = 0.5;
+    let freq = 1;
+    for (let i = 0; i < octaves; i++) {
+      v += amp * noise(x * freq, y * freq);
+      freq *= 2.05;
+      amp *= 0.5;
+    }
+    return v;
+  };
+
+  const img = ctx.createImageData(w, h);
+  const bImg = bctx.createImageData(w, h);
+  const cImg = cctx.createImageData(w, h);
+
+  for (let py = 0; py < h; py++) {
+    const v = py / h;
+    const lat = Math.abs(v - 0.5) * 2;
+    for (let px = 0; px < w; px++) {
+      const u = px / w;
+      const ang = u * Math.PI * 2;
+      const nx = Math.cos(ang) * 2.2 + 4.0;
+      const nz = Math.sin(ang) * 2.2 + 4.0;
+      const ny = v * 4.4;
+
+      const elev = fbm(nx + ny * 0.25, nz + ny * 0.85, 5);
+      const moisture = fbm(nx * 1.9 + 11.3, nz * 1.9 + ny * 1.4, 4);
+      const detail = fbm(nx * 6.5, nz * 6.5 + ny * 5.0, 3);
+      const idx = (py * w + px) * 4;
+
+      let r = 10;
+      let g = 28;
+      let b = 48;
+      let bump = 85;
+
+      const seaLevel = 0.485;
+      if (elev < seaLevel) {
+        const depth = Math.max(0, (seaLevel - elev) / seaLevel);
+        r = Math.round(8 + (1 - depth) * 18);
+        g = Math.round(22 + (1 - depth) * 44);
+        b = Math.round(38 + (1 - depth) * 58);
+        bump = 70;
+      } else {
+        const landH = (elev - seaLevel) / (1 - seaLevel);
+        bump = Math.min(255, Math.round(125 + landH * 130));
+        if (landH > 0.56 || lat > 0.84) {
+          const snow = Math.min(1, (landH - 0.52) * 3.2 + (lat > 0.84 ? 0.6 : 0));
+          r = Math.round(128 + snow * 112 + detail * 14);
+          g = Math.round(124 + snow * 114 + detail * 12);
+          b = Math.round(118 + snow * 118 + detail * 10);
+        } else if (moisture < 0.48) {
+          r = Math.round(118 + detail * 54 - landH * 16);
+          g = Math.round(98 + detail * 42 - landH * 18);
+          b = Math.round(68 + detail * 28 - landH * 14);
+        } else {
+          r = Math.round(48 + detail * 42 + landH * 28);
+          g = Math.round(74 + detail * 44 + landH * 18);
+          b = Math.round(44 + detail * 22 + landH * 12);
+        }
+      }
+
+      img.data[idx] = Math.min(255, Math.max(0, r));
+      img.data[idx + 1] = Math.min(255, Math.max(0, g));
+      img.data[idx + 2] = Math.min(255, Math.max(0, b));
+      img.data[idx + 3] = 255;
+
+      bImg.data[idx] = bImg.data[idx + 1] = bImg.data[idx + 2] = bump;
+      bImg.data[idx + 3] = 255;
+
+      const cw = fbm(nx * 2.4 + 21, nz * 2.4 + ny * 2.2, 4);
+      const cloudAlpha = cw > 0.57 ? Math.min(220, Math.round((cw - 0.57) * 620)) : 0;
+      cImg.data[idx] = 242;
+      cImg.data[idx + 1] = 245;
+      cImg.data[idx + 2] = 250;
+      cImg.data[idx + 3] = cloudAlpha;
+    }
+  }
+
+  ctx.putImageData(img, 0, 0);
+  bctx.putImageData(bImg, 0, 0);
+  cctx.putImageData(cImg, 0, 0);
+
+  const map = pool.track(new THREE.CanvasTexture(albedoCvs));
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+
+  const bumpMap = pool.track(new THREE.CanvasTexture(bumpCvs));
+  const cloudMap = pool.track(new THREE.CanvasTexture(cloudCvs));
+  cloudMap.colorSpace = THREE.SRGBColorSpace;
+
+  return { map, bumpMap, cloudMap };
+}
+
+/** SpaceX Falcon 9 inspired panelized metallic fuselage texture with soot & stencil. */
+export function makeFalconFuselageTexture(THREE: THREE, pool: TexturePool) {
+  const w = 1024;
+  const h = 1024;
+  const cvs = document.createElement("canvas");
+  cvs.width = w;
+  cvs.height = h;
+  const ctx = cvs.getContext("2d")!;
+  const rnd = seededRandom(1404);
+
+  const base = ctx.createLinearGradient(0, 0, 0, h);
+  base.addColorStop(0, "#f2f3f5");
+  base.addColorStop(0.68, "#e6e7ea");
+  base.addColorStop(0.88, "#9c9a96");
+  base.addColorStop(1, "#45423f");
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, w, h);
+
+  for (let y = 64; y < h; y += 96) {
+    ctx.fillStyle = "rgba(40,46,54,0.22)";
+    ctx.fillRect(0, y, w, 2);
+    for (let x = 16; x < w; x += 28) {
+      ctx.fillStyle = "rgba(35,40,46,0.28)";
+      ctx.fillRect(x, y - 5, 2, 2);
+    }
+  }
+
+  for (let i = 0; i < 180; i++) {
+    const sx = rnd() * w;
+    const sh = 140 + rnd() * 240;
+    const g = ctx.createLinearGradient(sx, h - sh, sx, h);
+    g.addColorStop(0, "rgba(30,28,26,0)");
+    g.addColorStop(1, `rgba(28,25,22,${0.08 + rnd() * 0.16})`);
+    ctx.fillStyle = g;
+    ctx.fillRect(sx, h - sh, 4 + rnd() * 14, sh);
+  }
+
+  ctx.fillStyle = "#262b31";
+  ctx.fillRect(w * 0.18, 0, 22, h);
+
+  ctx.save();
+  ctx.translate(w * 0.5, h * 0.44);
+  ctx.fillStyle = "#16202c";
+  ctx.font = "800 42px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.textAlign = "center";
+  "ESHTIAQ".split("").forEach((ch, idx) => {
+    ctx.fillText(ch, 0, -140 + idx * 48);
+  });
+  ctx.restore();
+
+  ctx.fillStyle = "#006a4e";
+  ctx.fillRect(w * 0.5 - 32, 94, 64, 38);
+  ctx.fillStyle = "#f42a41";
+  ctx.beginPath();
+  ctx.arc(w * 0.5 - 3, 113, 12, 0, Math.PI * 2);
+  ctx.fill();
+
+  const tex = pool.track(new THREE.CanvasTexture(cvs));
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/** Textures matching Eshtiaq's signature GitHub README.md workspace room. */
+export function makeReadmeRoomTextures(THREE: THREE, pool: TexturePool) {
+  const wp = document.createElement("canvas");
+  wp.width = wp.height = 512;
+  const wctx = wp.getContext("2d")!;
+  for (let x = 0; x < 512; x += 32) {
+    wctx.fillStyle = (x / 32) % 2 === 0 ? "#172034" : "#1d273f";
+    wctx.fillRect(x, 0, 32, 512);
+  }
+  const wallpaper = pool.track(new THREE.CanvasTexture(wp));
+  wallpaper.colorSpace = THREE.SRGBColorSpace;
+  wallpaper.wrapS = wallpaper.wrapT = THREE.RepeatWrapping;
+  wallpaper.repeat.set(6, 2);
+
+  const pl = document.createElement("canvas");
+  pl.width = 1024;
+  pl.height = 192;
+  const pctx = pl.getContext("2d")!;
+  pctx.fillStyle = "#f4ebd7";
+  pctx.fillRect(0, 0, pl.width, pl.height);
+  pctx.strokeStyle = "#181d29";
+  pctx.lineWidth = 18;
+  pctx.strokeRect(9, 9, pl.width - 18, pl.height - 18);
+  pctx.fillStyle = "#181d29";
+  pctx.font = "700 84px 'JetBrains Mono', monospace";
+  pctx.textAlign = "center";
+  pctx.textBaseline = "middle";
+  pctx.fillText("ESHTIAQ AHMAD", pl.width / 2, pl.height / 2 + 4);
+  const namePlaque = pool.track(new THREE.CanvasTexture(pl));
+  namePlaque.colorSpace = THREE.SRGBColorSpace;
+  namePlaque.anisotropy = 4;
+
+  const cl = document.createElement("canvas");
+  cl.width = cl.height = 256;
+  const cctx = cl.getContext("2d")!;
+  cctx.fillStyle = "#f4ebd7";
+  cctx.beginPath();
+  cctx.arc(128, 128, 120, 0, Math.PI * 2);
+  cctx.fill();
+  cctx.strokeStyle = "#1a202c";
+  cctx.lineWidth = 14;
+  cctx.stroke();
+  cctx.strokeStyle = "#1a202c";
+  cctx.lineWidth = 7;
+  cctx.lineCap = "round";
+  cctx.beginPath();
+  cctx.moveTo(128, 128);
+  cctx.lineTo(128, 56);
+  cctx.moveTo(128, 128);
+  cctx.lineTo(186, 152);
+  cctx.stroke();
+  const wallClock = pool.track(new THREE.CanvasTexture(cl));
+  wallClock.colorSpace = THREE.SRGBColorSpace;
+
+  const lp = document.createElement("canvas");
+  lp.width = 512;
+  lp.height = 320;
+  const lctx = lp.getContext("2d")!;
+  lctx.fillStyle = "#141d2e";
+  lctx.fillRect(0, 0, 512, 320);
+  const bars: Array<[number, number, string]> = [
+    [34, 150, "#63b3ed"],
+    [54, 210, "#9ae6b4"],
+    [54, 130, "#fbd38d"],
+    [34, 180, "#a0aec0"],
+    [54, 240, "#68d391"],
+    [34, 120, "#63b3ed"],
+    [54, 190, "#f6ad55"],
+  ];
+  bars.forEach(([x, len, col], i) => {
+    lctx.fillStyle = col;
+    lctx.fillRect(x, 38 + i * 34, len, 14);
+  });
+  const laptopScreen = pool.track(new THREE.CanvasTexture(lp));
+  laptopScreen.colorSpace = THREE.SRGBColorSpace;
+
+  return { wallpaper, namePlaque, wallClock, laptopScreen };
+}
+
+export type CarouselSlide = {
+  id: string;
+  title: string;
+  tag: string;
+  description: string;
+  accent: string;
+  liveUrl?: string;
+  sourceUrl: string;
+  metric: string;
+};
+
+/**
+ * Dynamic horizontal left-to-right project carousel painted directly onto the
+ * 3D studio monitor CanvasTexture. Smoothly slides cards horizontally as the
+ * user scrolls inside the room, and highlights the active clickable card!
+ */
+export function createMonitorCarouselRenderer(
+  THREE: THREE,
+  pool: TexturePool,
+  slides: CarouselSlide[],
+) {
+  const w = 1280;
+  const h = 720;
+  const cvs = document.createElement("canvas");
+  cvs.width = w;
+  cvs.height = h;
+  const ctx = cvs.getContext("2d")!;
+  const texture = pool.track(new THREE.CanvasTexture(cvs));
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+
+  let lastKey = "";
+
+  const render = (slidePos: number, hovered: boolean) => {
+    const quantized = Math.round(slidePos * 60) / 60;
+    const key = `${quantized}:${hovered ? 1 : 0}:${slides.length}`;
+    if (key === lastKey) return;
+    lastKey = key;
+
+    const bg = ctx.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, "#0b1320");
+    bg.addColorStop(1, "#121e31");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.fillStyle = "rgba(255,255,255,0.06)";
+    ctx.fillRect(0, 0, w, 46);
+    ctx.fillStyle = "#f4ebd7";
+    ctx.font = "600 18px 'JetBrains Mono', monospace";
+    ctx.fillText("ESHTIAQ_STUDIO // LIVE GITHUB PROJECTS", 28, 30);
+
+    const activeIdx = Math.max(0, Math.min(slides.length - 1, Math.round(slidePos)));
+    ctx.fillStyle = "#0ae448";
+    ctx.textAlign = "right";
+    ctx.fillText(
+      `${String(activeIdx + 1).padStart(2, "0")} / ${String(Math.max(1, slides.length)).padStart(2, "0")} · SCROLL L→R`,
+      w - 28,
+      30,
+    );
+    ctx.textAlign = "left";
+
+    const cardW = 860;
+    const cardH = 490;
+    const gap = 80;
+    const stride = cardW + gap;
+    const centerX = (w - cardW) / 2;
+    const cardY = 104;
+
+    slides.forEach((slide, i) => {
+      const offset = (i - slidePos) * stride;
+      const x = centerX + offset;
+      if (x + cardW < -60 || x > w + 60) return;
+
+      const dist = Math.abs(i - slidePos);
+      const alpha = Math.max(0.28, 1 - dist * 0.65);
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      ctx.fillStyle = "#101a2a";
+      ctx.strokeStyle = dist < 0.35 ? (hovered ? "#abff84" : slide.accent) : "rgba(255,252,225,0.16)";
+      ctx.lineWidth = dist < 0.35 ? 3.5 : 1.5;
+      ctx.beginPath();
+      ctx.roundRect(x, cardY, cardW, cardH, 20);
+      ctx.fill();
+      ctx.stroke();
+
+      const glow = ctx.createRadialGradient(x + cardW - 120, cardY + 90, 10, x + cardW - 120, cardY + 90, 220);
+      glow.addColorStop(0, `${slide.accent}33`);
+      glow.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(x, cardY, cardW, cardH);
+
+      ctx.font = "600 15px monospace";
+      const pillW = Math.min(cardW - 84, ctx.measureText(slide.tag).width + 44);
+      ctx.fillStyle = `${slide.accent}24`;
+      ctx.strokeStyle = slide.accent;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(x + 42, cardY + 38, pillW, 34, 17);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#f4ebd7";
+      ctx.fillText(slide.tag.slice(0, 48), x + 60, cardY + 60);
+
+      ctx.fillStyle = "#fffce1";
+      ctx.font = "600 54px Georgia, serif";
+      ctx.fillText(slide.title.slice(0, 28), x + 42, cardY + 148);
+
+      ctx.fillStyle = slide.accent;
+      ctx.font = "700 28px monospace";
+      ctx.fillText(slide.metric, x + 42, cardY + 206);
+
+      ctx.fillStyle = "#cfd8e3";
+      ctx.font = "400 23px -apple-system, BlinkMacSystemFont, sans-serif";
+      const words = slide.description.split(/\s+/);
+      let line = "";
+      let ly = cardY + 266;
+      let linesDrawn = 0;
+      for (const word of words) {
+        const test = line ? `${line} ${word}` : word;
+        if (ctx.measureText(test).width > cardW - 88) {
+          ctx.fillText(line, x + 42, ly);
+          line = word;
+          ly += 34;
+          linesDrawn++;
+          if (linesDrawn >= 3) break;
+        } else {
+          line = test;
+        }
+      }
+      if (linesDrawn < 3 && line) ctx.fillText(line, x + 42, ly);
+
+      const ctaLabel = slide.liveUrl ? "CLICK MONITOR TO OPEN LIVE APP ↗" : "CLICK MONITOR TO VIEW SOURCE ↗";
+      ctx.fillStyle = hovered && dist < 0.35 ? "#abff84" : "#0ae448";
+      ctx.beginPath();
+      ctx.roundRect(x + 42, cardY + cardH - 82, 430, 48, 24);
+      ctx.fill();
+      ctx.fillStyle = "#06140b";
+      ctx.font = "700 17px monospace";
+      ctx.fillText(ctaLabel, x + 68, cardY + cardH - 52);
+
+      ctx.restore();
+    });
+
+    const dotY = h - 54;
+    const totalW = slides.length * 26;
+    const startX = (w - totalW) / 2;
+    slides.forEach((_, i) => {
+      const active = i === activeIdx;
+      ctx.fillStyle = active ? "#0ae448" : "rgba(255,252,225,0.28)";
+      ctx.beginPath();
+      ctx.roundRect(startX + i * 26, dotY, active ? 20 : 8, 8, 4);
+      ctx.fill();
+    });
+
+    texture.needsUpdate = true;
+  };
+
+  render(0, false);
+  return { texture, render };
+}
