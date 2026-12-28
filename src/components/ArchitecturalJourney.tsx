@@ -498,10 +498,11 @@ export function ArchitecturalJourney({
       scene.add(earth.earthGroup);
       cleanups.push(() => earth.disposeTextures());
 
-      // ── Pure Deep-Black Outer Space Starfield (4,600 crisp stars + 340 streaming star trails, ZERO purple fog!)
+      const spaceBlack = new THREE.Color(0x000000);
+      // ── Pure Deep-Black Outer Space Starfield (4,600 crisp stars + 380 crisp forward-motion speed lines!)
       const starfield = createMilkyWayStarfield(THREE);
       scene.add(starfield.group);
-      const spaceStreaks = createSpaceTravelStreaks(THREE, 340);
+      const spaceStreaks = createSpaceTravelStreaks(THREE, 380);
       scene.add(spaceStreaks.lines);
 
       // Layered atmospheric clouds
@@ -689,6 +690,9 @@ export function ArchitecturalJourney({
           assets.glassFacadeMat.emissiveIntensity = 0.2;
         }
 
+        // Pure pitch-black background in Chapter 09 outer space (ZERO sky haze, ZERO smoke, ZERO white glow!)
+        sky.mesh.visible = p < 0.915;
+        scene.background = p >= 0.915 ? spaceBlack : null;
         skyUniforms.uTop.value.setRGB(top[0], top[1], top[2]);
         skyUniforms.uMid.value.setRGB(mid[0], mid[1], mid[2]);
         skyUniforms.uHorizon.value.setRGB(hor[0], hor[1], hor[2]);
@@ -794,10 +798,10 @@ export function ArchitecturalJourney({
         launch.rocketGroup.rotation.z = -(launchT * (1 - spaceCruise) * 0.22) - spaceCruise * pointer.x * 0.38;
         launch.rocketGroup.rotation.y = spaceCruise * pointer.x * 0.22;
 
-        // Rich fiery orange-gold Raptor exhaust plume + volumetric engine glow cone!
+        // Rich fiery orange-gold Raptor exhaust plume + subtle volumetric engine glow (fades out in deep vacuum so zero smoke!)
         raptorPlume.uniforms.uTime.value = elapsed;
         raptorPlume.uniforms.uOpacity.value = ignition;
-        engineVol.uniforms.uOpacity.value = ignition * 0.26;
+        engineVol.uniforms.uOpacity.value = ignition * (1 - smoothstep(0.86, 0.92, p)) * 0.24;
         launch.plumeMesh.scale.set(
           0.95 + Math.sin(elapsed * 24) * 0.05,
           0.65 + ignition * 0.55 + Math.sin(elapsed * 31) * 0.08,
@@ -900,9 +904,9 @@ export function ArchitecturalJourney({
           });
           earth.earthGroup.rotation.y = elapsed * 0.012;
           earth.cloudMesh.rotation.y = elapsed * 0.018;
-          // Continuous pure deep-space star streaks streaming past Starship in Chapter 08-09!
-          const streakOp = smoothstep(0.86, 0.93, clamped) * 0.92;
-          spaceStreaks.update(dt * 1.25, streakOp, pointer.x, pointer.y);
+          // Continuous crisp forward-motion speed lines streaming back past Starship in pure black outer space!
+          const streakOp = smoothstep(0.86, 0.92, clamped) * 0.96;
+          spaceStreaks.update(dt * 1.35, streakOp, pointer.x, pointer.y);
           starfield.group.rotation.z = elapsed * 0.006;
         } else {
           spaceStreaks.update(0, 0, 0, 0);
