@@ -51,7 +51,7 @@ import { CommandPalette, type CommandPaletteRoute } from "./components/CommandPa
 import { CopyButton } from "./components/CopyButton";
 import { TelemetryDrawer } from "./components/TelemetryDrawer";
 import { KineticBand } from "./components/KineticBand";
-import { HeroSection } from "./sections/Hero";
+import { ArchitecturalJourney } from "./components/ArchitecturalJourney";
 
 const GITHUB_URL = "https://github.com/Eshtiaq-a";
 const LINKEDIN_URL = "https://www.linkedin.com/in/eshtiaq-ahmad33/";
@@ -567,7 +567,29 @@ function AdminSubmit({ onBack }: { onBack: () => void }) {
   );
 }
 
+function useDhakaClock() {
+  const format = () => {
+    try {
+      return new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Dhaka",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      }).format(new Date());
+    } catch {
+      return "—:—";
+    }
+  };
+  const [time, setTime] = useState<string>(format);
+  useEffect(() => {
+    const id = window.setInterval(() => setTime(format()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return `Dhaka · ${time} BST`;
+}
+
 function App() {
+  const dhakaClock = useDhakaClock();
   const [route, setRoute] = useState<AppRoute>(() => resolveRouteFromPath(window.location.pathname));
   const [menuOpen, setMenuOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
@@ -794,6 +816,9 @@ function App() {
             </div>
 
             <div className="nav-actions">
+              <span className="nav-clock mono" aria-label="Current local time in Dhaka, Bangladesh">
+                {dhakaClock}
+              </span>
               <button
                 type="button"
                 className="nav-cmd-btn mono"
@@ -918,11 +943,10 @@ function App() {
                 exit={reduceMotion ? { opacity: 0 } : { opacity: 0 }}
                 transition={{ duration: 0.2 }}
               >
-                {/* HERO: 3D MODERN GLASS TOWER + KINETIC TYPE */}
-                <HeroSection
-                  onNavigateSection={navigateSection}
-                  onOpenTelemetry={() => setTelemetryOpen(true)}
-                  repoCount={projects.length}
+                {/* CONTINUOUS 3D ARCHITECTURAL JOURNEY (daylight -> dusk -> night atrium -> museum gallery -> skylight -> sunrise) */}
+                <ArchitecturalJourney
+                  liveProjects={projects}
+                  onScrollToArchive={() => navigateSection("projects")}
                 />
 
                 {/* KINETIC TYPOGRAPHY + STICKER BAND */}
