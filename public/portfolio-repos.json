@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T09:41:37.493Z",
+  "generatedAt": "2026-12-30T09:25:33.227Z",
   "username": "Eshtiaq-a",
   "source": "github",
   "policy": {
@@ -29,12 +29,18 @@
       "stars": 3,
       "forks": 0,
       "topics": [
+        "geojson",
+        "maritime-history",
+        "open-source",
+        "opendata",
         "ship",
         "ship-crash",
-        "shipping"
+        "shipping",
+        "shipwrecks",
+        "threejs"
       ],
-      "updatedAt": "2026-12-17T20:10:18Z",
-      "pushedAt": "2026-12-28T18:15:08Z",
+      "updatedAt": "2026-12-29T20:38:29Z",
+      "pushedAt": "2026-12-30T07:40:54Z",
       "createdAt": "2026-07-24T10:12:50Z",
       "score": 100,
       "decision": "publish",
@@ -42,7 +48,7 @@
       "sortPriority": 10,
       "evidence": [
         "Public GitHub repository: https://github.com/Eshtiaq-a/Wrechship",
-        "Verified homepage: https://wrechship.pages.dev/",
+        "Verified homepage: https://www.wreckship.me",
         "Owner-provided repository description"
       ]
     },
